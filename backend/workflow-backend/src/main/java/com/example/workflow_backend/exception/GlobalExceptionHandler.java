@@ -53,4 +53,21 @@ public ResponseEntity<Map<String, String>> handleAuthenticationException(
             .body(response);
 }
 
+@ExceptionHandler(ForbiddenException.class)
+public ResponseEntity<Map<String, String>> handleForbiddenException(
+        ForbiddenException ex) {
+
+    return ResponseEntity
+            .status(HttpStatus.FORBIDDEN)
+            .body(Map.of("error", ex.getMessage()));
+}
+
+@ExceptionHandler(ResourceNotFoundException.class)
+public ResponseEntity<Map<String, String>> handleResourceNotFound(
+        ResourceNotFoundException ex) {
+
+    return ResponseEntity
+            .status(HttpStatus.NOT_FOUND)
+            .body(Map.of("error", ex.getMessage()));
+}
 }
