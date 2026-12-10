@@ -13,6 +13,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.example.workflow_backend.security.JwtAuthenticationFilter;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -37,18 +39,26 @@ public class SecurityConfig {
         )
 
         .exceptionHandling(exception -> exception
-            .authenticationEntryPoint(
-                new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
-            )
-        )
+        	    .authenticationEntryPoint((request, response, ex) -> {
+        	        response.setStatus(HttpStatus.UNAUTHORIZED.value());
+        	    })
+        	    .accessDeniedHandler((request, response, ex) -> {
+        	        response.setStatus(HttpStatus.FORBIDDEN.value());
+        	    })
+        	)
 
         .authorizeHttpRequests(auth -> auth
-            .requestMatchers(
-                "/api/users/register",
-                "/api/users/login",
-                "/api/health"
-            ).permitAll()
-            .anyRequest().authenticated()
+        		.requestMatchers(
+        			    "/api/users/register",
+        			    "/api/users/login",
+        			    "/api/health"
+        			).permitAll()
+
+        			.requestMatchers("/api/admin/**").hasRole("ADMIN")
+        			.requestMatchers("/api/project-manager/**").hasRole("PROJECT_MANAGER")
+        			.requestMatchers("/api/developer/**").hasRole("DEVELOPER")
+
+        			.anyRequest().authenticated()
         )
 
         .addFilterBefore(

@@ -2,9 +2,12 @@
 package com.example.workflow_backend.security;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.Collection;
+import java.util.List;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -32,38 +35,49 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain)
             throws ServletException, IOException {
 
-        String authHeader = request.getHeader("Authorization");
+        final String authorizationHeader =
+                request.getHeader("Authorization");
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if (authorizationHeader == null
+                || !authorizationHeader.startsWith("Bearer ")) {
+
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = authHeader.substring(7);
+        final String token = authorizationHeader.substring(7);
 
         try {
             String email = jwtService.extractUsername(token);
 
-            if (email != null &&
-                SecurityContextHolder.getContext().getAuthentication() == null &&
-                jwtService.isTokenValid(token, email)) {
+            if (email != null
+                    && SecurityContextHolder.getContext().getAuthentication() == null
+                    && jwtService.isTokenValid(token, email)) {
+
+                List<String> roles = jwtService.extractRoles(token);
+
+                Collection<? extends GrantedAuthority> authorities = roles.stream()
+                        .map(SimpleGrantedAuthority::new)
+                        .toList();
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 email,
                                 null,
-                                Collections.emptyList()
+                                authorities
                         );
 
                 SecurityContextHolder.getContext()
                         .setAuthentication(authentication);
             }
 
-        } catch (io.jsonwebtoken.JwtException |
-                 IllegalArgumentException ex) {
+        } catch (io.jsonwebtoken.JwtException
+                | IllegalArgumentException ex) {
 
             SecurityContextHolder.clearContext();
+            
         }
+       
 
         filterChain.doFilter(request, response);
     }

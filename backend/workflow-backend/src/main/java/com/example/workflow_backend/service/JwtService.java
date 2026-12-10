@@ -12,6 +12,9 @@ import org.springframework.stereotype.Service;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import java.util.List;
+import java.util.Set;
+import com.example.workflow_backend.entity.Role;
 
 @Service
 public class JwtService {
@@ -29,14 +32,18 @@ public class JwtService {
         this.expiration = expiration;
     }
 
-    public String generateToken(String email) {
+    public String generateToken(String email, Set<Role> roles) {
 
         Date issuedAt = new Date();
-        Date expirationDate =
-                new Date(issuedAt.getTime() + expiration);
+        Date expirationDate = new Date(issuedAt.getTime() + expiration);
+
+        List<String> roleNames = roles.stream()
+                .map(Role::getName)
+                .toList();
 
         return Jwts.builder()
                 .subject(email)
+                .claim("roles", roleNames)
                 .issuedAt(issuedAt)
                 .expiration(expirationDate)
                 .signWith(signingKey)
@@ -64,5 +71,15 @@ public class JwtService {
 
             return false;
         }
+    }
+    
+    public List<String> extractRoles(String token) {
+
+        return Jwts.parser()
+                .verifyWith(signingKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("roles", List.class);
     }
 }

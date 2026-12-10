@@ -45,7 +45,10 @@ public ResponseEntity<LoginResponse> loginUser(
 
     User user = userService.loginUser(request);
 
-    String token = jwtService.generateToken(user.getEmail());
+    String token = jwtService.generateToken(
+            user.getEmail(),
+            user.getRoles()
+    );
 
     LoginResponse response = new LoginResponse(
             user.getId(),
