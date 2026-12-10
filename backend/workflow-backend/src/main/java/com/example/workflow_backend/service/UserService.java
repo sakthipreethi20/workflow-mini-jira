@@ -5,8 +5,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.example.workflow_backend.entity.User;
+import com.example.workflow_backend.exception.AuthenticationException;
 import com.example.workflow_backend.exception.DuplicateEmailException;
 import com.example.workflow_backend.repository.UserRepository;
+import com.example.workflow_backend.dto.LoginRequest;
 import com.example.workflow_backend.dto.RegisterRequest;
 
 @Service
@@ -39,4 +41,27 @@ public class UserService {
 
         return userRepository.save(user);
     }
+    
+
+public User loginUser(LoginRequest request) {
+
+    User user = userRepository.findByEmail(request.getEmail())
+            .orElseThrow(() ->
+             new AuthenticationException("Invalid email or password")
+            );
+
+    if (!passwordEncoder.matches(
+            request.getPassword(),
+            user.getPasswordHash())) {
+
+    	throw new AuthenticationException("Invalid email or password");
+    }
+
+    if (!user.isActive()) {
+    	throw new AuthenticationException("Invalid email or password");
+    }
+
+    return user;
+}
+
 }

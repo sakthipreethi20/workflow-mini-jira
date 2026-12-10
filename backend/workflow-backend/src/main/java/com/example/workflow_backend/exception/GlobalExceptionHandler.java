@@ -39,4 +39,18 @@ public class GlobalExceptionHandler {
                 .badRequest()
                 .body(errors);
     }
+    
+
+@ExceptionHandler(AuthenticationException.class)
+public ResponseEntity<Map<String, String>> handleAuthenticationException(
+        AuthenticationException ex) {
+
+    Map<String, String> response = new HashMap<>();
+    response.put("error", ex.getMessage());
+
+    return ResponseEntity
+            .status(HttpStatus.UNAUTHORIZED)
+            .body(response);
+}
+
 }
