@@ -1,0 +1,42 @@
+
+package com.example.workflow_backend.service;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import com.example.workflow_backend.entity.User;
+import com.example.workflow_backend.exception.DuplicateEmailException;
+import com.example.workflow_backend.repository.UserRepository;
+import com.example.workflow_backend.dto.RegisterRequest;
+
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder) {
+
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    public User registerUser(RegisterRequest request) {
+
+        if (userRepository.existsByEmail(request.getEmail())) {
+        	throw new DuplicateEmailException("Email already registered");
+        	}
+
+        User user = new User();
+
+        user.setFullName(request.getFullName());
+        user.setEmail(request.getEmail());
+        user.setPasswordHash(
+            passwordEncoder.encode(request.getPassword())
+        );
+
+        return userRepository.save(user);
+    }
+}
