@@ -1,6 +1,8 @@
 
 package com.example.workflow_backend.controller;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -41,5 +43,74 @@ public class TaskController {
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(task);
+    }
+    
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    public ResponseEntity<List<TaskResponse>> getTasksByProject(
+            @PathVariable Long projectId,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        List<TaskResponse> tasks = taskService.getTasksByProject(
+                projectId, authentication.getName(), isAdmin);
+
+        return ResponseEntity.ok(tasks);
+    }
+    
+    @GetMapping("/sprint/{sprintId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    public ResponseEntity<List<TaskResponse>> getTasksBySprint(
+            @PathVariable Long projectId,
+            @PathVariable Long sprintId,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        List<TaskResponse> tasks = taskService.getTasksBySprint(
+                projectId, sprintId, authentication.getName(), isAdmin);
+
+        return ResponseEntity.ok(tasks);
+    }
+    
+    @GetMapping("/assignee/{assigneeId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    public ResponseEntity<List<TaskResponse>> getTasksByAssignee(
+            @PathVariable Long projectId,
+            @PathVariable Long assigneeId,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        List<TaskResponse> tasks = taskService.getTasksByAssignee(
+                projectId, assigneeId, authentication.getName(), isAdmin);
+
+        return ResponseEntity.ok(tasks);
+    }
+    
+    @PatchMapping("/{taskId}/sprint/{sprintId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    public ResponseEntity<TaskResponse> assignTaskToSprint(
+            @PathVariable Long projectId,
+            @PathVariable Long taskId,
+            @PathVariable Long sprintId,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        TaskResponse updatedTask = taskService.assignTaskToSprint(
+                projectId,
+                taskId,
+                sprintId,
+                authentication.getName(),
+                isAdmin
+        );
+
+        return ResponseEntity.ok(updatedTask);
     }
 }

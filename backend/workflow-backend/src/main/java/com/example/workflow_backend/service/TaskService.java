@@ -2,6 +2,7 @@
 package com.example.workflow_backend.service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -148,4 +149,133 @@ public class TaskService {
 
         return response;
     }
+    
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getTasksByProject(
+            Long projectId,
+            String currentUserEmail,
+            boolean isAdmin) {
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Project not found"));
+
+        boolean isOwner = project.getOwner().getEmail()
+                .equals(currentUserEmail);
+
+        if (!isOwner && !isAdmin) {
+            throw new ForbiddenException(
+                    "You are not authorized to view tasks for this project");
+        }
+
+        return taskRepository.findByProjectId(projectId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+    
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getTasksBySprint(
+            Long projectId, Long sprintId,
+            String currentUserEmail, boolean isAdmin) {
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+
+        boolean isOwner = project.getOwner().getEmail().equals(currentUserEmail);
+
+        if (!isOwner && !isAdmin) {
+            throw new ForbiddenException("You are not authorized to view tasks");
+        }
+
+        Sprint sprint = sprintRepository.findById(sprintId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sprint not found"));
+
+        if (!sprint.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException("Sprint does not belong to this project");
+        }
+
+        return taskRepository.findBySprintId(sprintId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+    
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getTasksByAssignee(
+            Long projectId, Long assigneeId,
+            String currentUserEmail, boolean isAdmin) {
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
+
+        boolean isOwner = project.getOwner().getEmail().equals(currentUserEmail);
+
+        if (!isOwner && !isAdmin) {
+            throw new ForbiddenException("You are not authorized to view tasks");
+        }
+
+        return taskRepository.findByProjectId(projectId)
+                .stream()
+                .filter(task -> task.getAssignee() != null
+                        && task.getAssignee().getId().equals(assigneeId))
+                .map(this::convertToResponse)
+                .toList();
+    }
+    
+    @Transactional
+    public TaskResponse assignTaskToSprint(
+            Long projectId,
+            Long taskId,
+            Long sprintId,
+            String currentUserEmail,
+            boolean isAdmin) {
+
+        // 1. Verify project exists
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Project not found"));
+
+        // 2. Verify project ownership
+        boolean isOwner = project.getOwner().getEmail()
+                .equals(currentUserEmail);
+
+        if (!isOwner && !isAdmin) {
+            throw new ForbiddenException(
+                    "You are not authorized to update tasks for this project");
+        }
+
+        // 3. Verify task exists
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Task not found"));
+
+        // 4. Verify task belongs to the project
+        if (!task.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException(
+                    "Task does not belong to this project");
+        }
+
+        // 5. Verify sprint exists
+        Sprint sprint = sprintRepository.findById(sprintId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Sprint not found"));
+
+        // 6. Verify sprint belongs to the project
+        if (!sprint.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException(
+                    "Sprint does not belong to this project");
+        }
+
+        // 7. Assign sprint to task
+        task.setSprint(sprint);
+        task.setUpdatedAt(LocalDateTime.now());
+
+        // 8. Save and return response
+        Task updatedTask = taskRepository.save(task);
+
+        return convertToResponse(updatedTask);
+    }
+    
+    
 }
