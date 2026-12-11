@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.workflow_backend.dto.TaskRequest;
 import com.example.workflow_backend.dto.TaskResponse;
-
+import com.example.workflow_backend.dto.TaskStatusRequest;
 import com.example.workflow_backend.entity.Task;
 import com.example.workflow_backend.entity.TaskStatus;
 import com.example.workflow_backend.entity.Project;
@@ -272,6 +272,70 @@ public class TaskService {
         task.setUpdatedAt(LocalDateTime.now());
 
         // 8. Save and return response
+        Task updatedTask = taskRepository.save(task);
+
+        return convertToResponse(updatedTask);
+    }
+    
+    @Transactional
+    public TaskResponse updateTaskStatus(
+            Long projectId,
+            Long taskId,
+            TaskStatusRequest request,
+            String currentUserEmail,
+            boolean isAdmin) {
+    	
+    	
+
+        // 1. Find task
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Task not found"));
+        
+        if (!task.getProject().getId().equals(projectId)) {
+    	    throw new IllegalArgumentException(
+    	            "Task does not belong to this project");
+    	}
+
+        // 2. Check permissions
+        boolean isProjectOwner = task.getProject().getOwner()
+                .getEmail().equals(currentUserEmail);
+
+        boolean isAssignee = task.getAssignee() != null
+                && task.getAssignee().getEmail().equals(currentUserEmail);
+
+        if (!isAdmin && !isProjectOwner && !isAssignee) {
+            throw new ForbiddenException(
+                    "You are not authorized to update this task");
+        }
+
+        // 3. Get current and requested status
+        TaskStatus currentStatus = task.getStatus();
+        TaskStatus newStatus = request.getStatus();
+
+        // 4. Validate status transition
+        if (currentStatus == TaskStatus.TODO
+                && newStatus != TaskStatus.IN_PROGRESS) {
+            throw new IllegalArgumentException(
+                    "TODO tasks can only move to IN_PROGRESS");
+        }
+
+        if (currentStatus == TaskStatus.IN_PROGRESS
+                && newStatus != TaskStatus.DONE) {
+            throw new IllegalArgumentException(
+                    "IN_PROGRESS tasks can only move to DONE");
+        }
+
+        if (currentStatus == TaskStatus.DONE) {
+            throw new IllegalArgumentException(
+                    "Completed tasks cannot be updated");
+        }
+
+        // 5. Update status
+        task.setStatus(newStatus);
+        task.setUpdatedAt(LocalDateTime.now());
+
+        // 6. Save and return
         Task updatedTask = taskRepository.save(task);
 
         return convertToResponse(updatedTask);

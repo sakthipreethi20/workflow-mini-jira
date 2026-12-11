@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.example.workflow_backend.dto.TaskRequest;
 import com.example.workflow_backend.dto.TaskResponse;
+import com.example.workflow_backend.dto.TaskStatusRequest;
 import com.example.workflow_backend.service.TaskService;
 
 import jakarta.validation.Valid;
@@ -107,6 +108,28 @@ public class TaskController {
                 projectId,
                 taskId,
                 sprintId,
+                authentication.getName(),
+                isAdmin
+        );
+
+        return ResponseEntity.ok(updatedTask);
+    }
+    
+    @PatchMapping("/{taskId}/status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'DEVELOPER')")
+    public ResponseEntity<TaskResponse> updateTaskStatus(
+            @PathVariable Long projectId,
+            @PathVariable Long taskId,
+            @Valid @RequestBody TaskStatusRequest request,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+
+        TaskResponse updatedTask = taskService.updateTaskStatus(
+                projectId,
+                taskId,
+                request,
                 authentication.getName(),
                 isAdmin
         );
