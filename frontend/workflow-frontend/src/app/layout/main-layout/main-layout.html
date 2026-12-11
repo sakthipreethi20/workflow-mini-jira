@@ -1,0 +1,111 @@
+
+<mat-sidenav-container class="app-container">
+
+  <mat-sidenav mode="side" opened class="sidebar">
+    <div class="brand">
+      <mat-icon>dashboard</mat-icon>
+      <span>WorkFlow</span>
+    </div>
+
+    <div class="menu-label">WORKSPACE</div>
+
+    <a class="nav-item active">
+      <mat-icon>dashboard</mat-icon>
+      <span>Dashboard</span>
+    </a>
+
+    <a class="nav-item">
+      <mat-icon>folder_open</mat-icon>
+      <span>Projects</span>
+    </a>
+
+    <a class="nav-item">
+      <mat-icon>event_note</mat-icon>
+      <span>Sprints</span>
+    </a>
+
+    <a class="nav-item">
+      <mat-icon>task_alt</mat-icon>
+      <span>My Tasks</span>
+    </a>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="topbar">
+      <span>Project Management</span>
+      <span class="spacer"></span>
+      <button mat-icon-button aria-label="Notifications">
+        <mat-icon>notifications</mat-icon>
+      </button>
+      <button mat-button>My Account</button>
+      <button mat-button (click)="logout()">
+  <mat-icon>logout</mat-icon>
+  Logout
+</button>
+    </mat-toolbar>
+
+    <main class="content">
+      <h1>Dashboard</h1>
+      <p class="subtitle">Welcome to your WorkFlow workspace.</p>
+
+      
+<section class="stats-grid">
+
+  <mat-card class="stat-card">
+    <mat-card-content>
+      <p>Total Tasks</p>
+      <h2>{{ totalTasks }}</h2>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="stat-card">
+    <mat-card-content>
+      <p>To Do</p>
+      <h2>{{ todoTasks }}</h2>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="stat-card">
+    <mat-card-content>
+      <p>In Progress</p>
+      <h2>{{ inProgressTasks }}</h2>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card class="stat-card">
+    <mat-card-content>
+      <p>Completed</p>
+      <h2>{{ completedTasks }}</h2>
+    </mat-card-content>
+  </mat-card>
+
+</section>
+
+@if (loading) {
+  <p>Loading tasks...</p>
+}
+
+@if (errorMessage) {
+  <p>{{ errorMessage }}</p>
+}
+
+<section class="task-list">
+  <h2>Recent Tasks</h2>
+
+  @for (task of tasks; track task.id) {
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <h3>{{ task.title }}</h3>
+        <p>{{ task.description }}</p>
+        <p>Priority: {{ task.priority }}</p>
+        <p>Status: {{ task.status }}</p>
+        <p>Assignee ID: {{ task.assigneeId ?? 'Unassigned' }}</p>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>
+
+    </main>
+  </mat-sidenav-content>
+
+</mat-sidenav-container>
