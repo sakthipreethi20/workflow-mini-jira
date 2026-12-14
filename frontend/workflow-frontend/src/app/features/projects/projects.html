@@ -1,0 +1,113 @@
+<div class="projects-container">
+  <div class="page-header">
+    <div>
+      <h1>Projects</h1>
+      <p>Manage and track your projects.</p>
+    </div>
+
+    <button class="create-btn" (click)="showCreateForm = !showCreateForm">
+      + Create Project
+    </button>
+  </div>
+
+  @if (showCreateForm) {
+    <div class="create-project-form">
+      <h2>{{ editingProjectId ? "Edit Project" : "Create New Project" }}</h2>
+
+      <form [formGroup]="projectForm">
+        <div class="form-field">
+          <label>Project Name</label>
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Enter project name"
+          />
+
+          @if (
+            projectForm.get("name")?.touched && projectForm.get("name")?.invalid
+          ) {
+            <small>Project name is required.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label>Description</label>
+          <textarea
+            formControlName="description"
+            placeholder="Enter project description"
+          >
+          </textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" (click)="showCreateForm = false">Cancel</button>
+
+          <button
+            type="button"
+            [disabled]="saving"
+            (click)="editingProjectId ? updateProject() : createProject()"
+          >
+            {{ saving ? "Saving..." : editingProjectId ? "Update" : "Create" }}
+          </button>
+          <button type="button" (click)="cancelForm()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  }
+  @if (successMessage) {
+    <p class="success-message">{{ successMessage }}</p>
+  }
+
+  @if (loading) {
+    <p>Loading projects...</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+
+  @if (!loading && !errorMessage && projects.length === 0) {
+    <div class="empty-state">
+      <h3>No projects found</h3>
+      <p>Create your first project to get started.</p>
+    </div>
+  }
+
+  @if (!loading && projects.length > 0) {
+    <div class="projects-grid">
+      @for (project of projects; track project.id) {
+        <div class="project-card">
+          <h2>{{ project.name }}</h2>
+
+          <p>{{ project.description || "No description available." }}</p>
+
+          <div class="project-details">
+            <p><strong>Owner:</strong> {{ project.ownerName }}</p>
+            <p><strong>Email:</strong> {{ project.ownerEmail }}</p>
+          </div>
+
+          <div class="project-footer">
+            <span>Project ID: {{ project.id }}</span>
+
+            <div class="project-actions">
+              <button
+                type="button"
+                class="edit-btn"
+                (click)="editProject(project)"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                class="delete-btn"
+                (click)="deleteProject(project)"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

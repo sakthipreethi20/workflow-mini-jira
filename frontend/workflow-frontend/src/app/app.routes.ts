@@ -21,8 +21,17 @@ export const routes: Routes = [
     import('./layout/main-layout/main-layout')
       .then(m => m.MainLayout)
 },
-  {
+  
+
+{
+  path: 'projects',
+  canActivate: [authGuard],
+  loadComponent: () =>
+    import('./features/projects/projects').then(m => m.Projects)
+},
+{
     path: '**',
     redirectTo: 'login'
   }
+
 ];
