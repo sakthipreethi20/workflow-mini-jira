@@ -1,0 +1,451 @@
+
+<div class="kanban-page">
+  <!-- Header -->
+  <div class="kanban-header">
+    <div>
+      <h1>Kanban Board</h1>
+      <p>Track and manage your project tasks.</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" (click)="openCreateForm()">+ Create Task</button>
+      <button type="button" (click)="loadTasks()">Refresh</button>
+    </div>
+  </div>
+
+  <!-- Create / Edit Task Form -->
+  @if (showCreateForm) {
+    <div class="create-task-form">
+      <h2>
+        {{ editingTaskId === null ? "Create New Task" : "Edit Task" }}
+      </h2>
+
+      <form
+        [formGroup]="taskForm"
+        (ngSubmit)="editingTaskId === null ? createTask() : updateTask()"
+      >
+        <!-- Task Title -->
+        <label>Task Title *</label>
+        <input
+          type="text"
+          formControlName="title"
+          placeholder="Enter task title"
+        />
+
+        @if (
+          taskForm.controls["title"].touched &&
+          taskForm.controls["title"].invalid
+        ) {
+          <p class="error-message">
+            Task title is required (maximum 200 characters).
+          </p>
+        }
+
+        <!-- Description -->
+        <label>Description</label>
+        <textarea
+          formControlName="description"
+          placeholder="Enter task description"
+        ></textarea>
+
+        <!-- Priority -->
+        <label>Priority *</label>
+        <select formControlName="priority">
+          <option value="LOW">Low</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="HIGH">High</option>
+          <option value="CRITICAL">Critical</option>
+        </select>
+
+        <!-- Assign / Reassign Developer -->
+        <label>Assign Developer (Optional)</label>
+        <select formControlName="assigneeId">
+          <option [ngValue]="null">Unassigned</option>
+
+          @for (developer of developers; track developer.id) {
+            <option [ngValue]="developer.id">
+              {{ developer.fullName }} ({{ developer.email }})
+            </option>
+          }
+        </select>
+
+        <!-- Sprint: creation only -->
+        @if (editingTaskId === null) {
+          <label>Sprint (Optional)</label>
+
+          <select formControlName="sprintId">
+            <option [ngValue]="null">No Sprint</option>
+
+            @for (sprint of sprints; track sprint.id) {
+              <option [ngValue]="sprint.id">
+                {{ sprint.name }}
+              </option>
+            }
+          </select>
+        }
+
+        <!-- Due Date -->
+        <div class="form-field">
+          <label for="dueDate">Due Date</label>
+          <input
+            id="dueDate"
+            type="date"
+            formControlName="dueDate"
+          />
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <button type="button" (click)="cancelCreateForm()">Cancel</button>
+
+          <button type="submit" [disabled]="saving">
+            {{
+              saving
+                ? editingTaskId === null
+                  ? "Creating..."
+                  : "Saving..."
+                : editingTaskId === null
+                  ? "Create Task"
+                  : "Save Changes"
+            }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  <!-- Task Filters -->
+  <div class="filter-panel">
+    <!-- Search -->
+    <div class="filter-field">
+      <label>Search Task</label>
+      <input
+        type="text"
+        placeholder="Search by task title..."
+        [value]="searchTerm"
+        (input)="searchTerm = $any($event.target).value"
+      />
+    </div>
+
+    <!-- Developer Filter -->
+    <div class="filter-field">
+      <label>Developer</label>
+      <select
+        [value]="selectedDeveloperId ?? ''"
+        (change)="
+          selectedDeveloperId =
+            $any($event.target).value === '' ? null : +$any($event.target).value
+        "
+      >
+        <option value="">All Developers</option>
+        <option value="-1">Unassigned</option>
+
+        @for (developer of developers; track developer.id) {
+          <option [value]="developer.id">
+            {{ developer.fullName }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <!-- Priority Filter -->
+    <div class="filter-field">
+      <label>Priority</label>
+      <select
+        [value]="selectedPriority"
+        (change)="selectedPriority = $any($event.target).value"
+      >
+        <option value="">All Priorities</option>
+        <option value="LOW">Low</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="HIGH">High</option>
+        <option value="CRITICAL">Critical</option>
+      </select>
+    </div>
+
+    <!-- Sprint Filter -->
+    <div class="filter-field">
+      <label>Sprint</label>
+      <select
+        [value]="selectedSprintId ?? ''"
+        (change)="
+          selectedSprintId =
+            $any($event.target).value === '' ? null : +$any($event.target).value
+        "
+      >
+        <option value="">All Sprints</option>
+        <option value="-1">No Sprint</option>
+
+        @for (sprint of sprints; track sprint.id) {
+          <option [value]="sprint.id">
+            {{ sprint.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <!-- Clear Filters -->
+    <button
+      type="button"
+      class="clear-filters-button"
+      (click)="clearFilters()"
+    >
+      Clear Filters
+    </button>
+  </div>
+
+  <!-- Messages -->
+  @if (loading) {
+    <p class="message">Loading tasks...</p>
+  }
+
+  @if (successMessage) {
+    <p class="success-message">{{ successMessage }}</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+
+  <!-- Task Summary -->
+  <div class="task-summary">
+    <div class="summary-card total-card">
+      <div class="summary-icon">
+        <span>📋</span>
+      </div>
+      <div>
+        <p>Total Tasks</p>
+        <h2>{{ totalTasks }}</h2>
+        <small>All project tasks</small>
+      </div>
+    </div>
+
+    <div class="summary-card todo-card">
+      <div class="summary-icon">
+        <span>📝</span>
+      </div>
+      <div>
+        <p>To Do</p>
+        <h2>{{ todoCount }}</h2>
+        <small>Pending tasks</small>
+      </div>
+    </div>
+
+    <div class="summary-card progress-card">
+      <div class="summary-icon">
+        <span>⚡</span>
+      </div>
+      <div>
+        <p>In Progress</p>
+        <h2>{{ inProgressCount }}</h2>
+        <small>Ongoing tasks</small>
+      </div>
+    </div>
+
+    <div class="summary-card done-card">
+      <div class="summary-icon">
+        <span>✅</span>
+      </div>
+      <div>
+        <p>Done</p>
+        <h2>{{ doneCount }}</h2>
+        <small>Completed tasks</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kanban Board -->
+  @if (!loading && !errorMessage) {
+    <div class="kanban-board">
+
+      <!-- TO DO COLUMN -->
+      <div class="kanban-column">
+        <div class="column-header todo-header">
+          <h2>To Do</h2>
+          <span>{{ getTasksByStatus("TODO").length }}</span>
+        </div>
+
+        @for (task of getTasksByStatus("TODO"); track task.id) {
+          <div class="task-card">
+            <h3>{{ task.title }}</h3>
+            <p>{{ task.description || "No description" }}</p>
+
+            <!-- Due Date -->
+            @if (task.dueDate) {
+              <div class="task-due-date">
+                <span>📅 Due: {{ task.dueDate }}</span>
+
+                @if (isOverdue(task)) {
+                  <span class="overdue-badge">Overdue</span>
+                }
+              </div>
+            }
+
+            <span class="priority">{{ task.priority }}</span>
+
+            @if (task.assigneeName) {
+              <div class="assignee-info">
+                <span class="assignee-label">Assigned to</span>
+                <strong>{{ task.assigneeName }}</strong>
+                <small>{{ task.assigneeEmail }}</small>
+              </div>
+            } @else {
+              <div class="assignee-info unassigned">
+                <span>Unassigned</span>
+              </div>
+            }
+
+            <button type="button" (click)="openEditForm(task)">Edit</button>
+
+            <button
+              type="button"
+              class="delete-button"
+              (click)="deleteTask(task)"
+            >
+              Delete
+            </button>
+
+            <select
+              #statusSelect
+              [value]="task.status"
+              (change)="
+                updateTaskStatus(task, $any(statusSelect.value), statusSelect)
+              "
+            >
+              <option value="TODO">To Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="DONE">Done</option>
+            </select>
+          </div>
+        } @empty {
+          <p class="empty-message">No tasks</p>
+        }
+      </div>
+
+      <!-- IN PROGRESS COLUMN -->
+      <div class="kanban-column">
+        <div class="column-header progress-header">
+          <h2>In Progress</h2>
+          <span>{{ getTasksByStatus("IN_PROGRESS").length }}</span>
+        </div>
+
+        @for (task of getTasksByStatus("IN_PROGRESS"); track task.id) {
+          <div class="task-card">
+            <h3>{{ task.title }}</h3>
+            <p>{{ task.description || "No description" }}</p>
+
+            <!-- Due Date -->
+            @if (task.dueDate) {
+              <div class="task-due-date">
+                <span>📅 Due: {{ task.dueDate }}</span>
+
+                @if (isOverdue(task)) {
+                  <span class="overdue-badge">Overdue</span>
+                }
+              </div>
+            }
+
+            <span class="priority">{{ task.priority }}</span>
+
+            @if (task.assigneeName) {
+              <div class="assignee-info">
+                <span class="assignee-label">Assigned to</span>
+                <strong>{{ task.assigneeName }}</strong>
+                <small>{{ task.assigneeEmail }}</small>
+              </div>
+            } @else {
+              <div class="assignee-info unassigned">
+                <span>Unassigned</span>
+              </div>
+            }
+
+            <button type="button" (click)="openEditForm(task)">Edit</button>
+
+            <button
+              type="button"
+              class="delete-button"
+              (click)="deleteTask(task)"
+            >
+              Delete
+            </button>
+
+            <select
+              #statusSelect
+              [value]="task.status"
+              (change)="
+                updateTaskStatus(task, $any(statusSelect.value), statusSelect)
+              "
+            >
+              <option value="TODO">To Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="DONE">Done</option>
+            </select>
+          </div>
+        } @empty {
+          <p class="empty-message">No tasks</p>
+        }
+      </div>
+
+      <!-- DONE COLUMN -->
+      <div class="kanban-column">
+        <div class="column-header done-header">
+          <h2>Done</h2>
+          <span>{{ getTasksByStatus("DONE").length }}</span>
+        </div>
+
+        @for (task of getTasksByStatus("DONE"); track task.id) {
+          <div class="task-card">
+            <h3>{{ task.title }}</h3>
+            <p>{{ task.description || "No description" }}</p>
+
+            <!-- Due Date -->
+            @if (task.dueDate) {
+              <div class="task-due-date">
+                <span>📅 Due: {{ task.dueDate }}</span>
+              </div>
+            }
+
+            <span class="priority">{{ task.priority }}</span>
+
+            @if (task.assigneeName) {
+              <div class="assignee-info">
+                <span class="assignee-label">Assigned to</span>
+                <strong>{{ task.assigneeName }}</strong>
+                <small>{{ task.assigneeEmail }}</small>
+              </div>
+            } @else {
+              <div class="assignee-info unassigned">
+                <span>Unassigned</span>
+              </div>
+            }
+
+            <button type="button" (click)="openEditForm(task)">Edit</button>
+
+            <button
+              type="button"
+              class="delete-button"
+              (click)="deleteTask(task)"
+            >
+              Delete
+            </button>
+
+            <select
+              #statusSelect
+              [value]="task.status"
+              (change)="
+                updateTaskStatus(task, $any(statusSelect.value), statusSelect)
+              "
+            >
+              <option value="TODO">To Do</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="DONE">Done</option>
+            </select>
+          </div>
+        } @empty {
+          <p class="empty-message">No tasks</p>
+        }
+      </div>
+
+    </div>
+  }
+</div>

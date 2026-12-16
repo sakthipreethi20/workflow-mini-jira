@@ -2,7 +2,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Task } from '../models/task';
+import { CreateTaskRequest, Task, TaskStatus } from '../models/task';
 
 
 
@@ -20,4 +20,49 @@ export class TaskService {
       `${this.apiUrl}/${projectId}/tasks`
     );
   }
+
+  getTasks(projectId: number): Observable<Task[]> {
+    return this.http.get<Task[]>(
+      `${this.apiUrl}/${projectId}/tasks`
+    );
+  }
+
+  updateTaskStatus(
+    projectId: number,
+    taskId: number,
+    status: TaskStatus
+  ): Observable<Task> {
+    return this.http.patch<Task>(
+      `${this.apiUrl}/${projectId}/tasks/${taskId}/status`,
+      { status }
+    );
+  }
+
+  createTask(
+  projectId: number,
+  request: CreateTaskRequest
+): Observable<Task> {
+  return this.http.post<Task>(
+    `${this.apiUrl}/${projectId}/tasks`,
+    request
+  );
+}
+
+updateTask(
+  projectId: number,
+  taskId: number,
+  request: CreateTaskRequest
+): Observable<Task> {
+  return this.http.put<Task>(
+    `${this.apiUrl}/${projectId}/tasks/${taskId}`,
+    request
+  );
+}
+
+
+deleteTask(projectId: number, taskId: number): Observable<void> {
+  return this.http.delete<void>(
+    `${this.apiUrl}/${projectId}/tasks/${taskId}`
+  );
+}
 }

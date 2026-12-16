@@ -1,0 +1,98 @@
+
+<div class="content">
+  <h1>Dashboard</h1>
+  <p class="subtitle">Welcome to your WorkFlow workspace.</p>
+
+  <section class="stats-grid">
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <p>Total Tasks</p>
+        <h2>{{ totalTasks }}</h2>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <p>To Do</p>
+        <h2>{{ todoTasks }}</h2>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <p>In Progress</p>
+        <h2>{{ inProgressTasks }}</h2>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <p>Completed</p>
+        <h2>{{ completedTasks }}</h2>
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+<section class="stats-grid deadline-stats">
+  <!-- Overdue Tasks -->
+  <mat-card class="stat-card overdue-card">
+    <mat-card-content>
+      <p>Overdue Tasks</p>
+      <h2>{{ overdueTasks }}</h2>
+      <small>Past their due date</small>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Due Today -->
+  <mat-card class="stat-card due-today-card">
+    <mat-card-content>
+      <p>Due Today</p>
+      <h2>{{ dueTodayTasks }}</h2>
+      <small>Deadline is today</small>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- Upcoming Tasks -->
+  <mat-card class="stat-card upcoming-card">
+    <mat-card-content>
+      <p>Upcoming Deadlines</p>
+      <h2>{{ upcomingTasks }}</h2>
+      <small>Due within 7 days</small>
+    </mat-card-content>
+  </mat-card>
+
+  <!-- No Due Date -->
+  <mat-card class="stat-card no-due-date-card">
+    <mat-card-content>
+      <p>No Due Date</p>
+      <h2>{{ noDueDateTasks }}</h2>
+      <small>Tasks without deadlines</small>
+    </mat-card-content>
+  </mat-card>
+</section>
+
+
+  @if (loading) {
+    <p>Loading tasks...</p>
+  }
+
+  @if (errorMessage) {
+    <p>{{ errorMessage }}</p>
+  }
+
+  <section class="task-list">
+    <h2>Recent Tasks</h2>
+
+    @for (task of tasks; track task.id) {
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <h3>{{ task.title }}</h3>
+          <p>{{ task.description }}</p>
+          <p>Priority: {{ task.priority }}</p>
+          <p>Status: {{ task.status }}</p>
+          <p>Assignee ID: {{ task.assigneeId ?? "Unassigned" }}</p>
+        </mat-card-content>
+      </mat-card>
+    }
+  </section>
+</div>

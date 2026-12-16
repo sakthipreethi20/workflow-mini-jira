@@ -1,0 +1,96 @@
+
+.content h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #252a40;
+}
+
+.subtitle {
+  color: #85899a;
+  margin-bottom: 30px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.stat-card {
+  border-radius: 12px;
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.04);
+}
+
+.stat-card p {
+  color: #85899a;
+  margin-bottom: 12px;
+}
+
+.stat-card h2 {
+  font-size: 30px;
+  font-weight: 700;
+  color: #252a40;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Deadline Analytics */
+.deadline-stats {
+  margin-top: 24px;
+}
+
+.deadline-stats .stat-card {
+  border-left: 4px solid transparent;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.deadline-stats .stat-card:hover {
+  transform: translateY(-3px);
+}
+
+.deadline-stats .stat-card p {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 8px;
+}
+
+.deadline-stats .stat-card h2 {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.deadline-stats .stat-card small {
+  color: #777;
+  font-size: 12px;
+}
+
+.overdue-card {
+  border-left-color: #dc2626 !important;
+}
+
+.due-today-card {
+  border-left-color: #f59e0b !important;
+}
+
+.upcoming-card {
+  border-left-color: #2563eb !important;
+}
+
+.no-due-date-card {
+  border-left-color: #64748b !important;
+}
+

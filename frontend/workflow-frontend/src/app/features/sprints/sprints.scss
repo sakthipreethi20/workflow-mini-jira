@@ -1,0 +1,351 @@
+
+.sprints-container {
+  padding: 24px;
+}
+
+.page-header {
+  margin-bottom: 28px;
+
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    color: #252525;
+  }
+
+  p {
+    color: #777;
+    margin: 0;
+  }
+}
+
+/* Project Selector */
+.project-selector {
+  max-width: 420px;
+  margin-bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+
+  label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #444;
+  }
+
+  select {
+    padding: 12px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+
+    &:focus {
+      border-color: #c62828;
+    }
+  }
+}
+
+/* Sprint Cards */
+.sprints-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.sprint-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.09);
+  }
+}
+
+.sprint-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+
+  h2 {
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0;
+    color: #252525;
+  }
+}
+
+/* Sprint Status */
+.status-badge {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.planned {
+    background: #fff3e0;
+    color: #e65100;
+  }
+
+  &.active {
+    background: #e3f2fd;
+    color: #1565c0;
+  }
+
+  &.completed {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+}
+
+.sprint-goal {
+  color: #666;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 42px;
+  margin: 18px 0;
+}
+
+.sprint-dates {
+  border-top: 1px solid #eee;
+  padding-top: 12px;
+
+  p {
+    font-size: 13px;
+    color: #555;
+    margin: 8px 0;
+  }
+}
+
+.sprint-footer {
+  border-top: 1px solid #eee;
+  padding-top: 12px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: #888;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 50px 20px;
+  background: #fff;
+  border: 1px dashed #ccc;
+  border-radius: 12px;
+}
+
+.error-message {
+  color: #d32f2f;
+}
+
+@media (max-width: 600px) {
+  .sprints-container {
+    padding: 16px;
+  }
+}
+
+.create-btn {
+  background: #c62828;
+  color: white;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: #a91f1f;
+  }
+}
+
+.create-sprint-form {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 28px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+
+  h2 {
+    margin: 0 0 22px;
+    font-size: 20px;
+  }
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  flex: 1;
+
+  label {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  input,
+  textarea {
+    padding: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 7px;
+    font: inherit;
+
+    &:focus {
+      outline: none;
+      border-color: #c62828;
+    }
+  }
+
+  textarea {
+    min-height: 90px;
+    resize: vertical;
+  }
+
+  small {
+    color: #d32f2f;
+  }
+}
+
+.form-row {
+  display: flex;
+  gap: 18px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+
+  button {
+    padding: 10px 18px;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1px solid #ccc;
+  }
+
+  button:last-child {
+    background: #c62828;
+    color: white;
+    border-color: #c62828;
+  }
+}
+
+.success-message {
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.error-message {
+  color: #d32f2f;
+  background: #ffebee;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+@media (max-width: 600px) {
+  .form-row {
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
+
+.sprint-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.status-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    font-size: 12px;
+    color: #666;
+  }
+
+  select {
+    padding: 7px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: white;
+    font-size: 12px;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+      border-color: #c62828;
+    }
+  }
+}
+
+
+.sprint-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.summary-card {
+  background: #fff;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  span {
+    color: #777;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  h2 {
+    font-size: 30px;
+    margin: 12px 0 0;
+    font-weight: 700;
+  }
+}
+
+.total-card h2 {
+  color: #333;
+}
+
+.planned-card h2 {
+  color: #e65100;
+}
+
+.active-card h2 {
+  color: #1565c0;
+}
+
+.completed-card h2 {
+  color: #2e7d32;
+}
+
+@media (max-width: 900px) {
+  .sprint-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .sprint-summary {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,4 +1,7 @@
+
 package com.example.workflow_backend.dto;
+
+import java.time.LocalDate;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,48 +22,54 @@ public class TaskRequest {
     private TaskPriority priority;
 
     private Long sprintId;
+    private Long assigneeId;
+    private LocalDate dueDate;
 
     public String getTitle() {
-		return title;
-	}
+        return title;
+    }
 
-	public void setTitle(String title) {
-		this.title = title;
-	}
+    public void setTitle(String title) {
+        this.title = title;
+    }
 
-	public String getDescription() {
-		return description;
-	}
+    public String getDescription() {
+        return description;
+    }
 
-	public void setDescription(String description) {
-		this.description = description;
-	}
+    public void setDescription(String description) {
+        this.description = description;
+    }
 
-	public TaskPriority getPriority() {
-		return priority;
-	}
+    public TaskPriority getPriority() {
+        return priority;
+    }
 
-	public void setPriority(TaskPriority priority) {
-		this.priority = priority;
-	}
+    public void setPriority(TaskPriority priority) {
+        this.priority = priority;
+    }
 
-	public Long getSprintId() {
-		return sprintId;
-	}
+    public Long getSprintId() {
+        return sprintId;
+    }
 
-	public void setSprintId(Long sprintId) {
-		this.sprintId = sprintId;
-	}
+    public void setSprintId(Long sprintId) {
+        this.sprintId = sprintId;
+    }
 
-	public Long getAssigneeId() {
-		return assigneeId;
-	}
+    public Long getAssigneeId() {
+        return assigneeId;
+    }
 
-	public void setAssigneeId(Long assigneeId) {
-		this.assigneeId = assigneeId;
-	}
+    public void setAssigneeId(Long assigneeId) {
+        this.assigneeId = assigneeId;
+    }
 
-	private Long assigneeId;
+    public LocalDate getDueDate() {
+        return dueDate;
+    }
 
-    // Generate getters and setters using Eclipse
+    public void setDueDate(LocalDate dueDate) {
+        this.dueDate = dueDate;
+    }
 }

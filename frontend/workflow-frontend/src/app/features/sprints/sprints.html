@@ -1,0 +1,217 @@
+<div class="sprints-container">
+  <div class="page-header">
+    <div>
+      <h1>Sprint Management</h1>
+      <p>Plan and manage sprints across your projects.</p>
+    </div>
+
+    @if (selectedProjectId !== null) {
+      <button class="create-btn" (click)="showCreateForm = !showCreateForm">
+        + Create Sprint
+      </button>
+    }
+  </div>
+
+  
+
+  @if (showCreateForm) {
+    <div class="create-sprint-form">
+      <h2>Create New Sprint</h2>
+
+      <form [formGroup]="sprintForm">
+        <div class="form-field">
+          <label>Sprint Name</label>
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Enter sprint name"
+          />
+
+          @if (
+            sprintForm.get("name")?.touched &&
+            sprintForm.get("name")?.hasError("required")
+          ) {
+            <small>Sprint name is required.</small>
+          }
+
+          @if (
+            sprintForm.get("name")?.touched &&
+            sprintForm.get("name")?.hasError("maxlength")
+          ) {
+            <small>Sprint name cannot exceed 150 characters.</small>
+          }
+        </div>
+
+        <div class="form-field">
+          <label>Sprint Goal</label>
+          <textarea formControlName="goal" placeholder="Enter sprint goal">
+          </textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>Start Date</label>
+            <input type="date" formControlName="startDate" />
+          </div>
+
+          <div class="form-field">
+            <label>End Date</label>
+            <input type="date" formControlName="endDate" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" (click)="showCreateForm = false">Cancel</button>
+
+          <button type="button" [disabled]="saving" (click)="createSprint()">
+            {{ saving ? "Creating..." : "Create Sprint" }}
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+  @if (successMessage) {
+    <p class="success-message">{{ successMessage }}</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+
+  
+
+  <!-- Project Selection -->
+  <div class="project-selector">
+    <label for="project">Select Project</label>
+
+    <select
+      id="project"
+      [value]="selectedProjectId ?? ''"
+      (change)="onProjectChange($event)"
+    >
+      <option value="">Choose a project</option>
+
+      @for (project of projects; track project.id) {
+        <option [value]="project.id">
+          {{ project.name }}
+        </option>
+      }
+    </select>
+  </div>
+
+
+@if (selectedProjectId !== null && !loadingSprints) {
+  <div class="sprint-summary">
+
+    <div class="summary-card total-card">
+      <span>Total Sprints</span>
+      <h2>{{ totalSprints }}</h2>
+    </div>
+
+    <div class="summary-card planned-card">
+      <span>Planned</span>
+      <h2>{{ plannedSprints }}</h2>
+    </div>
+
+    <div class="summary-card active-card">
+      <span>Active</span>
+      <h2>{{ activeSprints }}</h2>
+    </div>
+
+    <div class="summary-card completed-card">
+      <span>Completed</span>
+      <h2>{{ completedSprints }}</h2>
+    </div>
+
+  </div>
+}
+
+
+  @if (loadingProjects) {
+    <p>Loading projects...</p>
+  }
+
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+
+  @if (selectedProjectId === null && !loadingProjects) {
+    <div class="empty-state">
+      <h3>Select a project</h3>
+      <p>Choose a project to view its sprints.</p>
+    </div>
+  }
+
+  @if (loadingSprints) {
+    <p>Loading sprints...</p>
+  }
+
+  @if (
+    selectedProjectId !== null &&
+    !loadingSprints &&
+    !errorMessage &&
+    sprints.length === 0
+  ) {
+    <div class="empty-state">
+      <h3>No sprints found</h3>
+      <p>Create your first sprint for this project.</p>
+    </div>
+  }
+
+  @if (sprints.length > 0) {
+    <div class="sprints-grid">
+      @for (sprint of sprints; track sprint.id) {
+        <div class="sprint-card">
+          <div class="sprint-card-header">
+            <h2>{{ sprint.name }}</h2>
+
+            <span
+              class="status-badge"
+              [class.planned]="sprint.status === 'PLANNED'"
+              [class.active]="sprint.status === 'ACTIVE'"
+              [class.completed]="sprint.status === 'COMPLETED'"
+            >
+              {{ sprint.status }}
+            </span>
+          </div>
+
+          <p class="sprint-goal">
+            {{ sprint.goal || "No sprint goal provided." }}
+          </p>
+
+          <div class="sprint-dates">
+            <p><strong>Start:</strong> {{ sprint.startDate }}</p>
+            <p><strong>End:</strong> {{ sprint.endDate }}</p>
+          </div>
+
+          <div class="sprint-footer">
+            <span>Sprint ID: {{ sprint.id }}</span>
+
+            <div class="status-control">
+              <label [for]="'status-' + sprint.id">Change Status</label>
+
+              <select
+                #statusSelect
+                [id]="'status-' + sprint.id"
+                [value]="sprint.status"
+                (change)="
+                  updateSprintStatus(
+                    sprint,
+                    $any(statusSelect.value),
+                    statusSelect
+                  )
+                "
+              >
+                <option value="PLANNED">Planned</option>
+                <option value="ACTIVE">Active</option>
+                <option value="COMPLETED">Completed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  
+</div>

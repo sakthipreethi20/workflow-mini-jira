@@ -15,23 +15,45 @@ export const routes: Routes = [
         .then(m => m.Login)
   },
   {
-  path: 'dashboard',
-  canActivate: [authGuard],
-  loadComponent: () =>
-    import('./layout/main-layout/main-layout')
-      .then(m => m.MainLayout)
-},
-  
-
-{
-  path: 'projects',
-  canActivate: [authGuard],
-  loadComponent: () =>
-    import('./features/projects/projects').then(m => m.Projects)
-},
-{
+    path: '',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./layout/main-layout/main-layout')
+        .then(m => m.MainLayout),
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard')
+            .then(m => m.Dashboard)
+      },
+      {
+        path: 'projects',
+        loadComponent: () =>
+          import('./features/projects/projects')
+            .then(m => m.Projects)
+      },
+      {
+        path: 'sprints',
+        loadComponent: () =>
+          import('./features/sprints/sprints')
+            .then(m => m.Sprints)
+      },
+      {
+        path: 'kanban',
+        loadComponent: () =>
+          import('./features/kanban/kanban')
+            .then(m => m.Kanban)
+      },
+      {
+        path: '',
+        redirectTo: 'dashboard',
+        pathMatch: 'full'
+      }
+    ]
+  },
+  {
     path: '**',
     redirectTo: 'login'
   }
-
 ];

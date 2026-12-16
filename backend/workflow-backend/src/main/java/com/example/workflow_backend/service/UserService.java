@@ -1,6 +1,8 @@
 
 package com.example.workflow_backend.service;
 
+import java.util.List;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +12,7 @@ import com.example.workflow_backend.exception.AuthenticationException;
 import com.example.workflow_backend.exception.DuplicateEmailException;
 import com.example.workflow_backend.repository.RoleRepository;
 import com.example.workflow_backend.repository.UserRepository;
+import com.example.workflow_backend.dto.DeveloperResponse;
 import com.example.workflow_backend.dto.LoginRequest;
 import com.example.workflow_backend.dto.RegisterRequest;
 
@@ -76,6 +79,21 @@ public User loginUser(LoginRequest request) {
     }
 
     return user;
+}
+public List<DeveloperResponse> getAllDevelopers() {
+
+    return userRepository.findAll()
+            .stream()
+            .filter(user -> user.isActive())
+            .filter(user -> user.getRoles().stream()
+                    .anyMatch(role ->
+                        role.getName().equals("ROLE_DEVELOPER")))
+            .map(user -> new DeveloperResponse(
+                    user.getId(),
+                    user.getFullName(),
+                    user.getEmail()
+            ))
+            .toList();
 }
 
 }

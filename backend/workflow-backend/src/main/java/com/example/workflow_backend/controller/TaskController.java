@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import com.example.workflow_backend.dto.TaskRequest;
 import com.example.workflow_backend.dto.TaskResponse;
 import com.example.workflow_backend.dto.TaskStatusRequest;
+import com.example.workflow_backend.dto.UpdateTaskRequest;
 import com.example.workflow_backend.service.TaskService;
 
 import jakarta.validation.Valid;
@@ -136,4 +137,53 @@ public class TaskController {
 
         return ResponseEntity.ok(updatedTask);
     }
+    
+
+    @PutMapping("/{taskId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    public ResponseEntity<TaskResponse> updateTask(
+            @PathVariable Long projectId,
+            @PathVariable Long taskId,
+            @Valid @RequestBody UpdateTaskRequest request,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_ADMIN"));
+
+        TaskResponse updatedTask = taskService.updateTask(
+                projectId,
+                taskId,
+                request,
+                authentication.getName(),
+                isAdmin
+        );
+
+        return ResponseEntity.ok(updatedTask);
+    }
+    
+
+    // DELETE TASK
+    @DeleteMapping("/{taskId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    public ResponseEntity<Void> deleteTask(
+            @PathVariable Long projectId,
+            @PathVariable Long taskId,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_ADMIN"));
+
+        taskService.deleteTask(
+                projectId,
+                taskId,
+                authentication.getName(),
+                isAdmin
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
+
 }
