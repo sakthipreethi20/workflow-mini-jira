@@ -3,6 +3,7 @@ package com.example.workflow_backend.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import com.example.workflow_backend.dto.TaskRequest;
 import com.example.workflow_backend.dto.TaskResponse;
 import com.example.workflow_backend.dto.TaskStatusRequest;
 import com.example.workflow_backend.dto.UpdateTaskRequest;
+
 import com.example.workflow_backend.entity.Task;
 import com.example.workflow_backend.entity.TaskStatus;
 import com.example.workflow_backend.entity.Project;
@@ -32,17 +34,23 @@ public class TaskService {
     private final ProjectRepository projectRepository;
     private final SprintRepository sprintRepository;
     private final UserRepository userRepository;
+    private final TaskActivityService taskActivityService;
+    private final NotificationService notificationService;
 
     public TaskService(
             TaskRepository taskRepository,
             ProjectRepository projectRepository,
             SprintRepository sprintRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TaskActivityService taskActivityService,
+            NotificationService notificationService) {
 
         this.taskRepository = taskRepository;
         this.projectRepository = projectRepository;
         this.sprintRepository = sprintRepository;
         this.userRepository = userRepository;
+        this.taskActivityService = taskActivityService;
+        this.notificationService = notificationService;
     }
 
     // CREATE TASK
@@ -53,12 +61,10 @@ public class TaskService {
             String currentUserEmail,
             boolean isAdmin) {
 
-        // 1. Verify project exists
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Project not found"));
+                        new ResourceNotFoundException("Project not found"));
 
-        // 2. Verify project ownership
         boolean isOwner = project.getOwner().getEmail()
                 .equals(currentUserEmail);
 
@@ -67,7 +73,6 @@ public class TaskService {
                     "You are not authorized to create tasks for this project");
         }
 
-        // 3. Create task
         Task task = new Task();
 
         task.setTitle(request.getTitle());
@@ -77,12 +82,12 @@ public class TaskService {
         task.setProject(project);
         task.setDueDate(request.getDueDate());
 
-        // 4. Validate and assign sprint
+        // Validate and assign sprint
         if (request.getSprintId() != null) {
 
             Sprint sprint = sprintRepository.findById(request.getSprintId())
                     .orElseThrow(() ->
-                        new ResourceNotFoundException("Sprint not found"));
+                            new ResourceNotFoundException("Sprint not found"));
 
             if (!sprint.getProject().getId().equals(projectId)) {
                 throw new IllegalArgumentException(
@@ -92,32 +97,52 @@ public class TaskService {
             task.setSprint(sprint);
         }
 
-        // 5. Validate and assign developer
+        // Validate and assign developer
         if (request.getAssigneeId() != null) {
 
             User assignee = userRepository.findById(request.getAssigneeId())
                     .orElseThrow(() ->
-                        new ResourceNotFoundException("Assignee not found"));
+                            new ResourceNotFoundException("Assignee not found"));
 
             boolean isDeveloper = assignee.getRoles().stream()
                     .anyMatch(role ->
-                        role.getName().equals("ROLE_DEVELOPER"));
+                            role.getName().equals("ROLE_DEVELOPER"));
 
             if (!isDeveloper) {
                 throw new IllegalArgumentException(
                         "Tasks can only be assigned to developers");
             }
+            if (!assignee.isActive()) {
+                throw new IllegalArgumentException(
+                        "Cannot assign tasks to inactive developers");
+            }
 
             task.setAssignee(assignee);
         }
-        
+
         task.setCreatedAt(LocalDateTime.now());
         task.setUpdatedAt(LocalDateTime.now());
 
-        // 6. Save task
+        // Save task
         Task savedTask = taskRepository.save(task);
+        
+     // Notify developer when task is initially assigned
+        if (task.getAssignee() != null) {
+            notificationService.createNotification(
+                    task.getAssignee(),
+                    task,
+                    "You have been assigned to task: " + task.getTitle()
+            );
+        }
 
-        // 7. Convert entity to response DTO
+        // Record activity
+        taskActivityService.recordActivity(
+                savedTask.getId(),
+                currentUserEmail,
+                "TASK_CREATED",
+                "Task '" + savedTask.getTitle() + "' was created"
+        );
+
         return convertToResponse(savedTask);
     }
 
@@ -132,7 +157,6 @@ public class TaskService {
         response.setPriority(task.getPriority());
         response.setDueDate(task.getDueDate());
         response.setStatus(task.getStatus());
-        
 
         response.setProjectId(task.getProject().getId());
 
@@ -142,18 +166,12 @@ public class TaskService {
                         : null
         );
 
-     // Assignee details
+        // Assignee details
         if (task.getAssignee() != null) {
 
             response.setAssigneeId(task.getAssignee().getId());
-
-            response.setAssigneeName(
-                    task.getAssignee().getFullName()
-            );
-
-            response.setAssigneeEmail(
-                    task.getAssignee().getEmail()
-            );
+            response.setAssigneeName(task.getAssignee().getFullName());
+            response.setAssigneeEmail(task.getAssignee().getEmail());
 
         } else {
 
@@ -167,7 +185,9 @@ public class TaskService {
 
         return response;
     }
-    
+
+    // GET TASKS BY PROJECT
+ // GET TASKS BY PROJECT
     @Transactional(readOnly = true)
     public List<TaskResponse> getTasksByProject(
             Long projectId,
@@ -176,61 +196,112 @@ public class TaskService {
 
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Project not found"));
+                        new ResourceNotFoundException("Project not found"));
+
+        boolean isOwner = project.getOwner().getEmail()
+                .equals(currentUserEmail);
+
+        if (isAdmin || isOwner) {
+
+            return taskRepository.findByProjectId(projectId)
+                    .stream()
+                    .map(this::convertToResponse)
+                    .toList();
+        }
+
+        // Check whether Developer has tasks assigned in this project
+        boolean isAssignedDeveloper =
+                taskRepository.existsByProject_IdAndAssignee_Email(
+                        projectId,
+                        currentUserEmail);
+
+        if (!isAssignedDeveloper) {
+            throw new ForbiddenException(
+                    "You are not authorized to view tasks in this project");
+        }
+
+        // Developers can view only their assigned tasks
+        return taskRepository
+                .findByProject_IdAndAssignee_Email(
+                        projectId,
+                        currentUserEmail)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    // GET TASKS BY SPRINT
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getTasksBySprint(
+            Long projectId,
+            Long sprintId,
+            String currentUserEmail,
+            boolean isAdmin) {
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Project not found"));
+
+        boolean isOwner = project.getOwner().getEmail()
+                .equals(currentUserEmail);
+
+        boolean isAssignedDeveloper =
+                taskRepository.findBySprintIdAndAssignee_Email(
+                        sprintId,
+                        currentUserEmail)
+                        .stream()
+                        .anyMatch(task ->
+                                task.getProject().getId().equals(projectId));
+
+        if (!isOwner && !isAdmin && !isAssignedDeveloper) {
+            throw new ForbiddenException(
+                    "You are not authorized to view tasks in this sprint");
+        }
+
+        Sprint sprint = sprintRepository.findById(sprintId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Sprint not found"));
+
+        if (!sprint.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException(
+                    "Sprint does not belong to this project");
+        }
+        
+
+        if (isAdmin || isOwner) {
+            return taskRepository.findBySprintId(sprintId)
+                    .stream()
+                    .map(this::convertToResponse)
+                    .toList();
+        }
+
+        // Developers can see only their assigned tasks
+        return taskRepository.findBySprintIdAndAssignee_Email(
+                        sprintId,
+                        currentUserEmail)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    // GET TASKS BY ASSIGNEE
+    @Transactional(readOnly = true)
+    public List<TaskResponse> getTasksByAssignee(
+            Long projectId,
+            Long assigneeId,
+            String currentUserEmail,
+            boolean isAdmin) {
+
+        Project project = projectRepository.findById(projectId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Project not found"));
 
         boolean isOwner = project.getOwner().getEmail()
                 .equals(currentUserEmail);
 
         if (!isOwner && !isAdmin) {
             throw new ForbiddenException(
-                    "You are not authorized to view tasks for this project");
-        }
-
-        return taskRepository.findByProjectId(projectId)
-                .stream()
-                .map(this::convertToResponse)
-                .toList();
-    }
-    
-    @Transactional(readOnly = true)
-    public List<TaskResponse> getTasksBySprint(
-            Long projectId, Long sprintId,
-            String currentUserEmail, boolean isAdmin) {
-
-        Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
-
-        boolean isOwner = project.getOwner().getEmail().equals(currentUserEmail);
-
-        if (!isOwner && !isAdmin) {
-            throw new ForbiddenException("You are not authorized to view tasks");
-        }
-
-        Sprint sprint = sprintRepository.findById(sprintId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sprint not found"));
-
-        if (!sprint.getProject().getId().equals(projectId)) {
-            throw new IllegalArgumentException("Sprint does not belong to this project");
-        }
-
-        return taskRepository.findBySprintId(sprintId)
-                .stream()
-                .map(this::convertToResponse)
-                .toList();
-    }
-    
-    @Transactional(readOnly = true)
-    public List<TaskResponse> getTasksByAssignee(
-            Long projectId, Long assigneeId,
-            String currentUserEmail, boolean isAdmin) {
-
-        Project project = projectRepository.findById(projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Project not found"));
-
-        boolean isOwner = project.getOwner().getEmail().equals(currentUserEmail);
-
-        if (!isOwner && !isAdmin) {
-            throw new ForbiddenException("You are not authorized to view tasks");
+                    "You are not authorized to view tasks");
         }
 
         return taskRepository.findByProjectId(projectId)
@@ -240,7 +311,8 @@ public class TaskService {
                 .map(this::convertToResponse)
                 .toList();
     }
-    
+
+    // ASSIGN TASK TO SPRINT
     @Transactional
     public TaskResponse assignTaskToSprint(
             Long projectId,
@@ -249,12 +321,10 @@ public class TaskService {
             String currentUserEmail,
             boolean isAdmin) {
 
-        // 1. Verify project exists
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Project not found"));
+                        new ResourceNotFoundException("Project not found"));
 
-        // 2. Verify project ownership
         boolean isOwner = project.getOwner().getEmail()
                 .equals(currentUserEmail);
 
@@ -263,38 +333,33 @@ public class TaskService {
                     "You are not authorized to update tasks for this project");
         }
 
-        // 3. Verify task exists
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Task not found"));
+                        new ResourceNotFoundException("Task not found"));
 
-        // 4. Verify task belongs to the project
         if (!task.getProject().getId().equals(projectId)) {
             throw new IllegalArgumentException(
                     "Task does not belong to this project");
         }
 
-        // 5. Verify sprint exists
         Sprint sprint = sprintRepository.findById(sprintId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Sprint not found"));
+                        new ResourceNotFoundException("Sprint not found"));
 
-        // 6. Verify sprint belongs to the project
         if (!sprint.getProject().getId().equals(projectId)) {
             throw new IllegalArgumentException(
-                    "Sprint does not belong to this project");
+                    "Sprint does not belong to the project");
         }
 
-        // 7. Assign sprint to task
         task.setSprint(sprint);
         task.setUpdatedAt(LocalDateTime.now());
 
-        // 8. Save and return response
         Task updatedTask = taskRepository.save(task);
 
         return convertToResponse(updatedTask);
     }
-    
+
+    // UPDATE TASK STATUS
     @Transactional
     public TaskResponse updateTaskStatus(
             Long projectId,
@@ -302,20 +367,16 @@ public class TaskService {
             TaskStatusRequest request,
             String currentUserEmail,
             boolean isAdmin) {
-    	
-    	
 
-        // 1. Find task
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Task not found"));
-        
-        if (!task.getProject().getId().equals(projectId)) {
-    	    throw new IllegalArgumentException(
-    	            "Task does not belong to this project");
-    	}
+                        new ResourceNotFoundException("Task not found"));
 
-        // 2. Check permissions
+        if (!task.getProject().getId().equals(projectId)) {
+            throw new IllegalArgumentException(
+                    "Task does not belong to this project");
+        }
+
         boolean isProjectOwner = task.getProject().getOwner()
                 .getEmail().equals(currentUserEmail);
 
@@ -327,11 +388,10 @@ public class TaskService {
                     "You are not authorized to update this task");
         }
 
-        // 3. Get current and requested status
         TaskStatus currentStatus = task.getStatus();
         TaskStatus newStatus = request.getStatus();
 
-        // 4. Validate status transition
+        // Validate status transition
         if (currentStatus == TaskStatus.TODO
                 && newStatus != TaskStatus.IN_PROGRESS) {
             throw new IllegalArgumentException(
@@ -349,16 +409,22 @@ public class TaskService {
                     "Completed tasks cannot be updated");
         }
 
-        // 5. Update status
         task.setStatus(newStatus);
         task.setUpdatedAt(LocalDateTime.now());
 
-        // 6. Save and return
         Task updatedTask = taskRepository.save(task);
+
+        // Record status change
+        taskActivityService.recordActivity(
+                updatedTask.getId(),
+                currentUserEmail,
+                "STATUS_CHANGED",
+                "Task status changed from " + currentStatus
+                        + " to " + newStatus
+        );
 
         return convertToResponse(updatedTask);
     }
-    
 
     // UPDATE TASK DETAILS
     @Transactional
@@ -369,12 +435,10 @@ public class TaskService {
             String currentUserEmail,
             boolean isAdmin) {
 
-        // 1. Verify project exists
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Project not found"));
+                        new ResourceNotFoundException("Project not found"));
 
-        // 2. Verify project ownership
         boolean isOwner = project.getOwner().getEmail()
                 .equals(currentUserEmail);
 
@@ -383,34 +447,42 @@ public class TaskService {
                     "You are not authorized to update tasks for this project");
         }
 
-        // 3. Verify task exists
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Task not found"));
+                        new ResourceNotFoundException("Task not found"));
 
-        // 4. Verify task belongs to project
         if (!task.getProject().getId().equals(projectId)) {
             throw new IllegalArgumentException(
                     "Task does not belong to this project");
         }
 
-        // 5. Update task details
-     // 5. Update task details
+        // Capture old values before updating
+        String oldTitle = task.getTitle();
+        String oldDescription = task.getDescription();
+        String oldPriority = task.getPriority().toString();
+        String oldDueDate = String.valueOf(task.getDueDate());
+
+        String oldAssignee = task.getAssignee() != null
+                ? task.getAssignee().getFullName()
+                : "Unassigned";
+        User oldAssigneeUser = task.getAssignee();
+
+        // Update task details
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
         task.setPriority(request.getPriority());
         task.setDueDate(request.getDueDate());
 
-        // 6. Update developer assignment
+        // Update developer assignment
         if (request.getAssigneeId() != null) {
 
             User assignee = userRepository.findById(request.getAssigneeId())
                     .orElseThrow(() ->
-                        new ResourceNotFoundException("Developer not found"));
+                            new ResourceNotFoundException("Developer not found"));
 
             boolean isDeveloper = assignee.getRoles().stream()
                     .anyMatch(role ->
-                        role.getName().equals("ROLE_DEVELOPER"));
+                            role.getName().equals("ROLE_DEVELOPER"));
 
             if (!isDeveloper) {
                 throw new IllegalArgumentException(
@@ -430,12 +502,86 @@ public class TaskService {
 
         task.setUpdatedAt(LocalDateTime.now());
 
-        // 6. Save and return
         Task updatedTask = taskRepository.save(task);
+        
+     // Notify developer when newly assigned or reassigned
+        User newAssigneeUser = updatedTask.getAssignee();
+
+        if (newAssigneeUser != null &&
+                (oldAssigneeUser == null ||
+                 !oldAssigneeUser.getId().equals(newAssigneeUser.getId()))) {
+
+            String message = oldAssigneeUser == null
+                    ? "You have been assigned to task: " + updatedTask.getTitle()
+                    : "Task has been reassigned to you: " + updatedTask.getTitle();
+
+            notificationService.createNotification(
+                    newAssigneeUser,
+                    updatedTask,
+                    message
+            );
+        }
+
+        // Record title change
+        if (!Objects.equals(oldTitle, updatedTask.getTitle())) {
+            taskActivityService.recordActivity(
+                    updatedTask.getId(),
+                    currentUserEmail,
+                    "TITLE_CHANGED",
+                    "Title changed from '" + oldTitle
+                            + "' to '" + updatedTask.getTitle() + "'"
+            );
+        }
+
+        // Record description change
+        if (!Objects.equals(oldDescription, updatedTask.getDescription())) {
+            taskActivityService.recordActivity(
+                    updatedTask.getId(),
+                    currentUserEmail,
+                    "DESCRIPTION_CHANGED",
+                    "Task description was updated"
+            );
+        }
+
+        // Record priority change
+        if (!oldPriority.equals(updatedTask.getPriority().toString())) {
+            taskActivityService.recordActivity(
+                    updatedTask.getId(),
+                    currentUserEmail,
+                    "PRIORITY_CHANGED",
+                    "Priority changed from " + oldPriority
+                            + " to " + updatedTask.getPriority()
+            );
+        }
+
+        // Record due date change
+        if (!oldDueDate.equals(String.valueOf(updatedTask.getDueDate()))) {
+            taskActivityService.recordActivity(
+                    updatedTask.getId(),
+                    currentUserEmail,
+                    "DUE_DATE_CHANGED",
+                    "Due date changed from " + oldDueDate
+                            + " to " + updatedTask.getDueDate()
+            );
+        }
+
+        // Record developer assignment change
+        String newAssignee = updatedTask.getAssignee() != null
+                ? updatedTask.getAssignee().getFullName()
+                : "Unassigned";
+
+        if (!oldAssignee.equals(newAssignee)) {
+            taskActivityService.recordActivity(
+                    updatedTask.getId(),
+                    currentUserEmail,
+                    "ASSIGNEE_CHANGED",
+                    "Assignee changed from " + oldAssignee
+                            + " to " + newAssignee
+            );
+        }
 
         return convertToResponse(updatedTask);
     }
-
 
     // DELETE TASK
     @Transactional
@@ -445,12 +591,10 @@ public class TaskService {
             String currentUserEmail,
             boolean isAdmin) {
 
-        // 1. Verify project exists
         Project project = projectRepository.findById(projectId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Project not found"));
+                        new ResourceNotFoundException("Project not found"));
 
-        // 2. Verify project ownership
         boolean isOwner = project.getOwner().getEmail()
                 .equals(currentUserEmail);
 
@@ -459,20 +603,15 @@ public class TaskService {
                     "You are not authorized to delete tasks for this project");
         }
 
-        // 3. Verify task exists
         Task task = taskRepository.findById(taskId)
                 .orElseThrow(() ->
-                    new ResourceNotFoundException("Task not found"));
+                        new ResourceNotFoundException("Task not found"));
 
-        // 4. Verify task belongs to this project
         if (!task.getProject().getId().equals(projectId)) {
             throw new IllegalArgumentException(
                     "Task does not belong to this project");
         }
 
-        // 5. Delete task
         taskRepository.delete(task);
     }
-
-    
 }

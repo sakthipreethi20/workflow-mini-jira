@@ -12,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.example.workflow_backend.repository.UserRepository;
 import com.example.workflow_backend.service.JwtService;
 
 import jakarta.servlet.FilterChain;
@@ -23,9 +24,14 @@ import jakarta.servlet.http.HttpServletResponse;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwtService) {
+    public JwtAuthenticationFilter(
+            JwtService jwtService,
+            UserRepository userRepository) {
+
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -54,21 +60,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     && SecurityContextHolder.getContext().getAuthentication() == null
                     && jwtService.isTokenValid(token, email)) {
 
-                List<String> roles = jwtService.extractRoles(token);
+            	userRepository.findByEmail(email)
+                .filter(user -> user.isActive())
+                .ifPresent(user -> {
 
-                Collection<? extends GrantedAuthority> authorities = roles.stream()
-                        .map(SimpleGrantedAuthority::new)
-                        .toList();
+                    Collection<? extends GrantedAuthority> authorities =
+                            user.getRoles().stream()
+                                    .map(role -> new SimpleGrantedAuthority(role.getName()))
+                                    .toList();
 
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                email,
-                                null,
-                                authorities
-                        );
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    email,
+                                    null,
+                                    authorities
+                            );
 
-                SecurityContextHolder.getContext()
-                        .setAuthentication(authentication);
+                    SecurityContextHolder.getContext()
+                            .setAuthentication(authentication);
+                });
             }
 
         } catch (io.jsonwebtoken.JwtException

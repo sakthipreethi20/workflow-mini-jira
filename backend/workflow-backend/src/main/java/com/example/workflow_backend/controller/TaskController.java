@@ -28,6 +28,7 @@ public class TaskController {
     }
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
     public ResponseEntity<TaskResponse> createTask(
             @PathVariable Long projectId,
             @Valid @RequestBody TaskRequest request,
@@ -48,7 +49,7 @@ public class TaskController {
     }
     
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'DEVELOPER')")
     public ResponseEntity<List<TaskResponse>> getTasksByProject(
             @PathVariable Long projectId,
             Authentication authentication) {
@@ -63,7 +64,7 @@ public class TaskController {
     }
     
     @GetMapping("/sprint/{sprintId}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'DEVELOPER')")
     public ResponseEntity<List<TaskResponse>> getTasksBySprint(
             @PathVariable Long projectId,
             @PathVariable Long sprintId,

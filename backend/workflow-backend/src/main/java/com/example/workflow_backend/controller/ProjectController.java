@@ -42,11 +42,29 @@ public class ProjectController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'DEVELOPER')")
     public ResponseEntity<List<ProjectResponse>> getMyProjects(
             Authentication authentication) {
 
-        List<ProjectResponse> projects =
-                projectService.getProjectsByOwner(authentication.getName());
+        String email = authentication.getName();
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_ADMIN"));
+
+        boolean isProjectManager = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_PROJECT_MANAGER"));
+
+        List<ProjectResponse> projects;
+
+        if (isAdmin) {
+            projects = projectService.getAllProjects();
+        } else if (isProjectManager) {
+            projects = projectService.getProjectsByOwner(email);
+        } else {
+            projects = projectService.getProjectsByAssignedTasks(email);
+        }
 
         return ResponseEntity.ok(projects);
     }

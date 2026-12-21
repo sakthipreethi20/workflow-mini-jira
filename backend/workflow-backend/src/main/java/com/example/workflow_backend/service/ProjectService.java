@@ -13,6 +13,7 @@ import com.example.workflow_backend.exception.AuthenticationException;
 import com.example.workflow_backend.exception.ForbiddenException;
 import com.example.workflow_backend.exception.ResourceNotFoundException;
 import com.example.workflow_backend.repository.ProjectRepository;
+import com.example.workflow_backend.repository.TaskRepository;
 import com.example.workflow_backend.repository.UserRepository;
 
 @Service
@@ -20,12 +21,16 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
 
     public ProjectService(
             ProjectRepository projectRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            TaskRepository taskRepository) {
+
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.taskRepository = taskRepository;
     }
 
     @Transactional
@@ -59,6 +64,27 @@ public class ProjectService {
                 projectRepository.findByOwnerId(owner.getId());
 
         return projects.stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+    
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getAllProjects() {
+
+        return projectRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+    
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getProjectsByAssignedTasks(String developerEmail) {
+
+        return taskRepository.findDistinctByAssignee_Email(developerEmail)
+                .stream()
+                .map(task -> task.getProject())
+                .filter(project -> project != null)
+                .distinct()
                 .map(this::convertToResponse)
                 .toList();
     }

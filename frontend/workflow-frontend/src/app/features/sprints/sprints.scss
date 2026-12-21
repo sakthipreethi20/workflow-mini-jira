@@ -349,3 +349,178 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Burndown Chart Button */
+.burndown-action {
+  margin-top: 16px;
+
+  button {
+    width: 100%;
+    padding: 10px 16px;
+    background: #c62828;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+
+    &:hover:not(:disabled) {
+      background: #a91f1f;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+/* Burndown Chart Section */
+.burndown-section {
+  margin-top: 30px;
+  padding: 24px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  h2 {
+    margin: 0 0 22px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #252525;
+  }
+}
+
+.burndown-chart {
+  position: relative;
+  width: 100%;
+  height: 350px;
+}
+
+@media (max-width: 600px) {
+  .burndown-section {
+    padding: 16px;
+
+    h2 {
+      font-size: 17px;
+    }
+  }
+
+  .burndown-chart {
+    height: 280px;
+  }
+}
+
+/* Sprint Burndown Analytics */
+.burndown-analytics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.analytics-card {
+  background: #fff;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  span {
+    color: #777;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  h3 {
+    font-size: 28px;
+    margin: 12px 0 0;
+    font-weight: 700;
+  }
+
+  &.total h3 {
+    color: #333;
+  }
+
+  &.completed h3 {
+    color: #2e7d32;
+  }
+
+  &.remaining h3 {
+    color: #e65100;
+  }
+
+  &.percentage h3 {
+    color: #1565c0;
+  }
+}
+
+@media (max-width: 900px) {
+  .burndown-analytics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 500px) {
+  .burndown-analytics {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Sprint Progress Status */
+.progress-status {
+
+  &.ahead h3 {
+    color: #2e7d32;
+  }
+
+  &.on-track h3 {
+    color: #1565c0;
+  }
+
+  &.behind h3 {
+    color: #d32f2f;
+  }
+}
+
+/* Five analytics cards */
+.burndown-analytics {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+
+/* Incomplete Sprint Warning */
+.sprint-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 20px;
+  margin: 20px 0 24px;
+  background: #fff8e1;
+  border: 1px solid #ffcc80;
+  border-left: 5px solid #f59e0b;
+  border-radius: 10px;
+
+  .warning-icon {
+    font-size: 24px;
+    color: #e65100;
+    flex-shrink: 0;
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    color: #9a3412;
+    font-size: 16px;
+  }
+
+  p {
+    margin: 0;
+    color: #78350f;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}

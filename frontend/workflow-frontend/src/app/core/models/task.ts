@@ -35,3 +35,13 @@ export interface UpdateTaskRequest {
   assigneeId: number | null;
   dueDate: string | null;
 }
+
+export interface TaskActivity {
+  id: number;
+  taskId: number;
+  userId: number;
+  userName: string;
+  action: string;
+  details: string;
+  createdAt: string;
+}

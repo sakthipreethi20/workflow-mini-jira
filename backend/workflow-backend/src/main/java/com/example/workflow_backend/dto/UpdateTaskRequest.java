@@ -3,6 +3,7 @@ package com.example.workflow_backend.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ public class UpdateTaskRequest {
     @NotNull(message = "Task priority is required")
     private TaskPriority priority;
     
+    @Positive(message = "Assignee ID must be a positive number")
     private Long assigneeId;
     
     private LocalDate dueDate;

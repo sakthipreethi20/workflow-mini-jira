@@ -1,24 +1,30 @@
+
 <div class="sprints-container">
+
+  <!-- Page Header -->
   <div class="page-header">
     <div>
       <h1>Sprint Management</h1>
       <p>Plan and manage sprints across your projects.</p>
     </div>
 
-    @if (selectedProjectId !== null) {
+    @if (
+      selectedProjectId !== null &&
+      (userRole === 'ROLE_ADMIN' || userRole === 'ROLE_PROJECT_MANAGER')
+    ) {
       <button class="create-btn" (click)="showCreateForm = !showCreateForm">
         + Create Sprint
       </button>
     }
   </div>
 
-  
-
+  <!-- Create Sprint Form -->
   @if (showCreateForm) {
     <div class="create-sprint-form">
       <h2>Create New Sprint</h2>
 
       <form [formGroup]="sprintForm">
+
         <div class="form-field">
           <label>Sprint Name</label>
           <input
@@ -44,7 +50,9 @@
 
         <div class="form-field">
           <label>Sprint Goal</label>
-          <textarea formControlName="goal" placeholder="Enter sprint goal">
+          <textarea
+            formControlName="goal"
+            placeholder="Enter sprint goal">
           </textarea>
         </div>
 
@@ -61,15 +69,22 @@
         </div>
 
         <div class="form-actions">
-          <button type="button" (click)="showCreateForm = false">Cancel</button>
+          <button type="button" (click)="showCreateForm = false">
+            Cancel
+          </button>
 
-          <button type="button" [disabled]="saving" (click)="createSprint()">
+          <button
+            type="button"
+            [disabled]="saving"
+            (click)="createSprint()">
             {{ saving ? "Creating..." : "Create Sprint" }}
           </button>
         </div>
+
       </form>
     </div>
   }
+
   @if (successMessage) {
     <p class="success-message">{{ successMessage }}</p>
   }
@@ -78,8 +93,6 @@
     <p class="error-message">{{ errorMessage }}</p>
   }
 
-  
-
   <!-- Project Selection -->
   <div class="project-selector">
     <label for="project">Select Project</label>
@@ -87,8 +100,8 @@
     <select
       id="project"
       [value]="selectedProjectId ?? ''"
-      (change)="onProjectChange($event)"
-    >
+      (change)="onProjectChange($event)">
+
       <option value="">Choose a project</option>
 
       @for (project of projects; track project.id) {
@@ -96,43 +109,39 @@
           {{ project.name }}
         </option>
       }
+
     </select>
   </div>
 
+  <!-- Sprint Summary -->
+  @if (selectedProjectId !== null && !loadingSprints) {
+    <div class="sprint-summary">
 
-@if (selectedProjectId !== null && !loadingSprints) {
-  <div class="sprint-summary">
+      <div class="summary-card total-card">
+        <span>Total Sprints</span>
+        <h2>{{ totalSprints }}</h2>
+      </div>
 
-    <div class="summary-card total-card">
-      <span>Total Sprints</span>
-      <h2>{{ totalSprints }}</h2>
+      <div class="summary-card planned-card">
+        <span>Planned</span>
+        <h2>{{ plannedSprints }}</h2>
+      </div>
+
+      <div class="summary-card active-card">
+        <span>Active</span>
+        <h2>{{ activeSprints }}</h2>
+      </div>
+
+      <div class="summary-card completed-card">
+        <span>Completed</span>
+        <h2>{{ completedSprints }}</h2>
+      </div>
+
     </div>
-
-    <div class="summary-card planned-card">
-      <span>Planned</span>
-      <h2>{{ plannedSprints }}</h2>
-    </div>
-
-    <div class="summary-card active-card">
-      <span>Active</span>
-      <h2>{{ activeSprints }}</h2>
-    </div>
-
-    <div class="summary-card completed-card">
-      <span>Completed</span>
-      <h2>{{ completedSprints }}</h2>
-    </div>
-
-  </div>
-}
-
+  }
 
   @if (loadingProjects) {
     <p>Loading projects...</p>
-  }
-
-  @if (errorMessage) {
-    <p class="error-message">{{ errorMessage }}</p>
   }
 
   @if (selectedProjectId === null && !loadingProjects) {
@@ -158,10 +167,13 @@
     </div>
   }
 
+  <!-- Sprint Cards -->
   @if (sprints.length > 0) {
     <div class="sprints-grid">
+
       @for (sprint of sprints; track sprint.id) {
         <div class="sprint-card">
+
           <div class="sprint-card-header">
             <h2>{{ sprint.name }}</h2>
 
@@ -169,9 +181,10 @@
               class="status-badge"
               [class.planned]="sprint.status === 'PLANNED'"
               [class.active]="sprint.status === 'ACTIVE'"
-              [class.completed]="sprint.status === 'COMPLETED'"
-            >
+              [class.completed]="sprint.status === 'COMPLETED'">
+
               {{ sprint.status }}
+
             </span>
           </div>
 
@@ -188,7 +201,9 @@
             <span>Sprint ID: {{ sprint.id }}</span>
 
             <div class="status-control">
-              <label [for]="'status-' + sprint.id">Change Status</label>
+              <label [for]="'status-' + sprint.id">
+                Change Status
+              </label>
 
               <select
                 #statusSelect
@@ -200,18 +215,135 @@
                     $any(statusSelect.value),
                     statusSelect
                   )
-                "
-              >
+                ">
+
                 <option value="PLANNED">Planned</option>
                 <option value="ACTIVE">Active</option>
                 <option value="COMPLETED">Completed</option>
+
               </select>
             </div>
           </div>
+
+          <div class="burndown-action">
+            <button
+              type="button"
+              (click)="loadSprintBurndown(sprint)"
+              [disabled]="burndownLoading">
+
+              View Burndown
+
+            </button>
+          </div>
+
         </div>
       }
+
     </div>
   }
 
-  
+  <!-- Sprint Burndown Analytics -->
+  @if (selectedSprintName) {
+    <div class="burndown-section">
+
+      <h2>{{ selectedSprintName }} - Burndown Analytics</h2>
+
+      @if (burndownLoading) {
+        <p>Loading burndown chart...</p>
+      }
+
+      @if (burndownError) {
+        <p class="error-message">{{ burndownError }}</p>
+      }
+
+      @if (!burndownLoading && !burndownError && burndownAnalytics) {
+
+        <!-- Analytics Cards -->
+        <div class="burndown-analytics">
+
+          <div class="analytics-card total">
+            <span>Total Tasks</span>
+            <h3>{{ burndownAnalytics.totalTasks }}</h3>
+          </div>
+
+          <div class="analytics-card completed">
+            <span>Completed Tasks</span>
+            <h3>{{ burndownAnalytics.completedTasks }}</h3>
+          </div>
+
+          <div class="analytics-card remaining">
+            <span>Remaining Tasks</span>
+            <h3>{{ burndownAnalytics.remainingTasks }}</h3>
+          </div>
+
+          <div class="analytics-card percentage">
+            <span>Completion</span>
+            <h3>
+              {{ burndownAnalytics.completionPercentage | number:'1.0-1' }}%
+            </h3>
+          </div>
+
+          <!-- Sprint Progress Status -->
+          <div
+            class="analytics-card progress-status"
+            [class.ahead]="burndownAnalytics.progressStatus === 'AHEAD'"
+            [class.on-track]="burndownAnalytics.progressStatus === 'ON_TRACK'"
+            [class.behind]="burndownAnalytics.progressStatus === 'BEHIND'">
+
+            <span>Sprint Progress</span>
+
+            <h3>
+              {{
+                burndownAnalytics.progressStatus === 'AHEAD'
+                  ? 'Ahead'
+                  : burndownAnalytics.progressStatus === 'ON_TRACK'
+                    ? 'On Track'
+                    : 'Behind'
+              }}
+            </h3>
+
+          </div>
+
+        </div>
+
+        <!-- Incomplete Tasks Warning -->
+        @if (
+          selectedSprintStatus === 'COMPLETED' &&
+          burndownAnalytics.remainingTasks > 0
+        ) {
+          <div class="sprint-warning">
+
+            <div class="warning-icon">
+              <span>⚠</span>
+            </div>
+
+            <div>
+              <h3>Incomplete Tasks Warning</h3>
+
+              <p>
+                This sprint is marked as completed, but
+                {{ burndownAnalytics.remainingTasks }}
+                task(s) are still remaining.
+                Please review the unfinished tasks.
+              </p>
+            </div>
+
+          </div>
+        }
+
+        <!-- Burndown Chart -->
+        <div class="burndown-chart">
+          <canvas
+            baseChart
+            [data]="burndownChartData"
+            [options]="burndownChartOptions"
+            type="line">
+          </canvas>
+        </div>
+
+      }
+
+    </div>
+  }
+
 </div>

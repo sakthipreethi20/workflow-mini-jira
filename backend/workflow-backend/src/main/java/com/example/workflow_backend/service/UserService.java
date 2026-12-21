@@ -82,12 +82,9 @@ public User loginUser(LoginRequest request) {
 }
 public List<DeveloperResponse> getAllDevelopers() {
 
-    return userRepository.findAll()
+    return userRepository
+            .findDistinctByRoles_NameAndActiveTrue("ROLE_DEVELOPER")
             .stream()
-            .filter(user -> user.isActive())
-            .filter(user -> user.getRoles().stream()
-                    .anyMatch(role ->
-                        role.getName().equals("ROLE_DEVELOPER")))
             .map(user -> new DeveloperResponse(
                     user.getId(),
                     user.getFullName(),

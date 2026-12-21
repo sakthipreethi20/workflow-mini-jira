@@ -4,6 +4,7 @@ import {
   FormBuilder,
   Validators,
   FormGroup,
+  FormsModule,
 } from '@angular/forms';
 
 import {
@@ -12,18 +13,28 @@ import {
   TaskPriority,
   CreateTaskRequest,
   UpdateTaskRequest,
+  TaskActivity,
 } from '../../core/models/task';
-
+import { CommonModule } from '@angular/common';
 import { Sprint } from '../../core/models/sprint';
 import { TaskService } from '../../core/services/task';
 import { SprintService } from '../../core/services/sprint-service';
 import { Developer } from '../../core/models/developer';
 import { DeveloperService } from '../../core/services/developer-service';
+import {
+  Comment as TaskComment,
+  CommentRequest,
+} from '../../core/models/comment';
+import { CommentService } from '../../core/services/comment-service';
+import { TaskactivityService } from '../../core/services/taskactivity-service';
+import { ProjectService } from '../../core/services/project.service';
+import { Project } from '../../core/models/project';
+import { Auth } from '../../core/services/auth';
 
 @Component({
   selector: 'app-kanban',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CommonModule, FormsModule],
   templateUrl: './kanban.html',
   styleUrl: './kanban.scss',
 })
@@ -47,11 +58,28 @@ export class Kanban implements OnInit {
   selectedDeveloperId: number | null = null;
   selectedSprintId: number | null = null;
 
+  comments: { [taskId: number]: TaskComment[] } = {};
+  commentInputs: { [taskId: number]: string } = {};
+
+  expandedTaskId: number | null = null;
+  commentLoadingTaskId: number | null = null;
+  commentSavingTaskId: number | null = null;
+
+  activities: { [taskId: number]: TaskActivity[] } = {};
+  expandedActivityTaskId: number | null = null;
+  activityLoadingTaskId: number | null = null;
+  projects: Project[] = [];
+  userRole: string | null = null;
+
   constructor(
     private taskService: TaskService,
     private sprintService: SprintService,
     private fb: FormBuilder,
     private developerService: DeveloperService,
+    private commentService: CommentService,
+    private taskActivityService: TaskactivityService,
+    private projectService: ProjectService,
+    private authService: Auth,
   ) {}
 
   ngOnInit(): void {
@@ -61,11 +89,48 @@ export class Kanban implements OnInit {
       priority: ['MEDIUM' as TaskPriority, Validators.required],
       sprintId: [null as number | null],
       assigneeId: [null as number | null],
-      dueDate: [null]
+      dueDate: [null],
     });
+
+    this.userRole = this.authService.getUserRole();
+
+    this.loadProjects();
+    this.loadDevelopers();
+  }
+
+  loadProjects(): void {
+    this.projectService.getMyProjects().subscribe({
+      next: (response) => {
+        this.projects = response;
+
+        if (this.projects.length > 0) {
+          this.projectId = this.projects[0].id;
+
+          this.loadTasks();
+          this.loadSprints();
+        } else {
+          this.errorMessage = 'No projects available.';
+        }
+      },
+      error: (error) => {
+        console.error('Failed to load projects:', error);
+        this.errorMessage = 'Failed to load projects.';
+      },
+    });
+  }
+
+  onProjectChange(projectId: number): void {
+    this.projectId = projectId;
+
+    this.tasks = [];
+    this.sprints = [];
+
+    this.selectedDeveloperId = null;
+    this.selectedSprintId = null;
+    this.selectedPriority = '';
+
     this.loadTasks();
     this.loadSprints();
-    this.loadDevelopers();
   }
 
   loadTasks(): void {
@@ -95,58 +160,50 @@ export class Kanban implements OnInit {
     });
   }
 
-  
-getTasksByStatus(status: TaskStatus): Task[] {
-  return this.tasks.filter(task => {
-
-    // Status filter
-    if (task.status !== status) {
-      return false;
-    }
-
-    // Search filter
-    const search = this.searchTerm.trim().toLowerCase();
-
-    if (search && !task.title.toLowerCase().includes(search)) {
-      return false;
-    }
-
-    // Developer filter
-    if (this.selectedDeveloperId === -1) {
-      if (task.assigneeId !== null) {
+  getTasksByStatus(status: TaskStatus): Task[] {
+    return this.tasks.filter((task) => {
+      if (task.status !== status) {
         return false;
       }
-    } else if (
-      this.selectedDeveloperId !== null &&
-      task.assigneeId !== this.selectedDeveloperId
-    ) {
-      return false;
-    }
 
-    // Priority filter
-    if (
-      this.selectedPriority !== '' &&
-      task.priority !== this.selectedPriority
-    ) {
-      return false;
-    }
+      const search = this.searchTerm.trim().toLowerCase();
 
-    // Sprint filter
-    if (this.selectedSprintId === -1) {
-      if (task.sprintId !== null) {
+      if (search && !task.title.toLowerCase().includes(search)) {
         return false;
       }
-    } else if (
-      this.selectedSprintId !== null &&
-      task.sprintId !== this.selectedSprintId
-    ) {
-      return false;
-    }
 
-    return true;
-  });
-}
+      if (this.selectedDeveloperId === -1) {
+        if (task.assigneeId !== null) {
+          return false;
+        }
+      } else if (
+        this.selectedDeveloperId !== null &&
+        task.assigneeId !== this.selectedDeveloperId
+      ) {
+        return false;
+      }
 
+      if (
+        this.selectedPriority !== '' &&
+        task.priority !== this.selectedPriority
+      ) {
+        return false;
+      }
+
+      if (this.selectedSprintId === -1) {
+        if (task.sprintId !== null) {
+          return false;
+        }
+      } else if (
+        this.selectedSprintId !== null &&
+        task.sprintId !== this.selectedSprintId
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  }
 
   clearFilters(): void {
     this.searchTerm = '';
@@ -165,35 +222,33 @@ getTasksByStatus(status: TaskStatus): Task[] {
       priority: 'MEDIUM',
       sprintId: null,
       assigneeId: null,
-      dueDate: null
+      dueDate: null,
     });
 
     this.errorMessage = '';
     this.successMessage = '';
   }
 
- 
-openEditForm(task: Task): void {
-  this.editingTaskId = task.id;
-  this.showCreateForm = true;
+  openEditForm(task: Task): void {
+    this.editingTaskId = task.id;
+    this.showCreateForm = true;
 
-  this.taskForm.reset({
-    title: task.title,
-    description: task.description || '',
-    priority: task.priority,
-    sprintId: task.sprintId,
-    assigneeId: task.assigneeId,
-    dueDate: task.dueDate || null
-  });
+    this.taskForm.reset({
+      title: task.title,
+      description: task.description || '',
+      priority: task.priority,
+      sprintId: task.sprintId,
+      assigneeId: task.assigneeId,
+      dueDate: task.dueDate || null,
+    });
 
-  this.errorMessage = '';
-  this.successMessage = '';
+    this.errorMessage = '';
+    this.successMessage = '';
 
-  console.log('Selected task:', task);
-  console.log('Due Date:', task.dueDate);
-  console.log('Assignee ID:', task.assigneeId);
-}
-
+    console.log('Selected task:', task);
+    console.log('Due Date:', task.dueDate);
+    console.log('Assignee ID:', task.assigneeId);
+  }
 
   updateTask(): void {
     if (this.taskForm.invalid || this.editingTaskId === null) {
@@ -208,7 +263,7 @@ openEditForm(task: Task): void {
       description: formValue.description || '',
       priority: formValue.priority!,
       assigneeId: formValue.assigneeId,
-      dueDate: this.taskForm.value.dueDate || null
+      dueDate: this.taskForm.value.dueDate || null,
     };
 
     this.saving = true;
@@ -232,7 +287,7 @@ openEditForm(task: Task): void {
             description: '',
             priority: 'MEDIUM',
             sprintId: null,
-            dueDate: null
+            dueDate: null,
           });
 
           this.successMessage = 'Task updated successfully!';
@@ -254,25 +309,24 @@ openEditForm(task: Task): void {
       priority: 'MEDIUM',
       sprintId: null,
       assigneeId: null,
-      dueDate: null
+      dueDate: null,
     });
   }
+
   createTask(): void {
     if (this.taskForm.invalid) {
       this.taskForm.markAllAsTouched();
       return;
     }
 
-    const formValue = this.taskForm.getRawValue();
-
     const request: CreateTaskRequest = {
-  title: this.taskForm.value.title,
-  description: this.taskForm.value.description,
-  priority: this.taskForm.value.priority,
-  sprintId: this.taskForm.value.sprintId || null,
-  assigneeId: this.taskForm.value.assigneeId || null,
-  dueDate: this.taskForm.value.dueDate || null
-};
+      title: this.taskForm.value.title,
+      description: this.taskForm.value.description,
+      priority: this.taskForm.value.priority,
+      sprintId: this.taskForm.value.sprintId || null,
+      assigneeId: this.taskForm.value.assigneeId || null,
+      dueDate: this.taskForm.value.dueDate || null,
+    };
 
     this.saving = true;
     this.errorMessage = '';
@@ -365,30 +419,130 @@ openEditForm(task: Task): void {
   }
 
   get totalTasks(): number {
-  return this.tasks.length;
-}
-
-get todoCount(): number {
-  return this.tasks.filter(task => task.status === 'TODO').length;
-}
-
-get inProgressCount(): number {
-  return this.tasks.filter(task => task.status === 'IN_PROGRESS').length;
-}
-
-get doneCount(): number {
-  return this.tasks.filter(task => task.status === 'DONE').length;
-}
-isOverdue(task: Task): boolean {
-  if (!task.dueDate || task.status === 'DONE') {
-    return false;
+    return this.tasks.length;
   }
 
-  const today = new Date();
+  get todoCount(): number {
+    return this.tasks.filter((task) => task.status === 'TODO').length;
+  }
 
-  const todayString =
-    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  get inProgressCount(): number {
+    return this.tasks.filter((task) => task.status === 'IN_PROGRESS').length;
+  }
 
-  return task.dueDate < todayString;
-}
+  get doneCount(): number {
+    return this.tasks.filter((task) => task.status === 'DONE').length;
+  }
+
+  isOverdue(task: Task): boolean {
+    if (!task.dueDate || task.status === 'DONE') {
+      return false;
+    }
+
+    const today = new Date();
+
+    const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    return task.dueDate < todayString;
+  }
+
+  toggleComments(taskId: number): void {
+    if (this.expandedTaskId === taskId) {
+      this.expandedTaskId = null;
+      return;
+    }
+
+    this.expandedTaskId = taskId;
+    this.loadComments(taskId);
+  }
+
+  loadComments(taskId: number): void {
+    this.commentLoadingTaskId = taskId;
+
+    this.commentService.getComments(this.projectId, taskId).subscribe({
+      next: (response) => {
+        this.comments[taskId] = response;
+        this.commentLoadingTaskId = null;
+      },
+      error: (error) => {
+        this.commentLoadingTaskId = null;
+        this.errorMessage = error.error?.message || 'Failed to load comments.';
+      },
+    });
+  }
+
+  addComment(taskId: number): void {
+    const content = (this.commentInputs[taskId] || '').trim();
+
+    if (!content || this.commentSavingTaskId !== null) {
+      return;
+    }
+
+    const request: CommentRequest = { content };
+
+    this.commentSavingTaskId = taskId;
+
+    this.commentService.addComment(this.projectId, taskId, request).subscribe({
+      next: (response) => {
+        this.comments[taskId] = [...(this.comments[taskId] || []), response];
+
+        this.commentInputs[taskId] = '';
+        this.commentSavingTaskId = null;
+      },
+      error: (error) => {
+        this.commentSavingTaskId = null;
+        this.errorMessage = error.error?.message || 'Failed to add comment.';
+      },
+    });
+  }
+
+  deleteComment(taskId: number, commentId: number): void {
+    if (!window.confirm('Are you sure you want to delete this comment?')) {
+      return;
+    }
+
+    this.commentService
+      .deleteComment(this.projectId, taskId, commentId)
+      .subscribe({
+        next: () => {
+          this.comments[taskId] = (this.comments[taskId] || []).filter(
+            (comment) => comment.id !== commentId,
+          );
+        },
+        error: (error) => {
+          this.errorMessage =
+            error.error?.message || 'Failed to delete comment.';
+        },
+      });
+  }
+
+  toggleActivities(taskId: number): void {
+    if (this.expandedActivityTaskId === taskId) {
+      this.expandedActivityTaskId = null;
+      return;
+    }
+
+    this.expandedActivityTaskId = taskId;
+    this.loadActivities(taskId);
+  }
+
+  loadActivities(taskId: number): void {
+    this.activityLoadingTaskId = taskId;
+
+    this.taskActivityService.getActivities(this.projectId, taskId).subscribe({
+      next: (response) => {
+        this.activities[taskId] = response;
+        this.activityLoadingTaskId = null;
+      },
+      error: (error) => {
+        this.activityLoadingTaskId = null;
+        this.errorMessage =
+          error.error?.message || 'Failed to load activity history.';
+      },
+    });
+  }
+
+  formatActivityDate(date: string): string {
+    return new Date(date).toLocaleString();
+  }
 }

@@ -1,4 +1,3 @@
-
 <div class="kanban-page">
   <!-- Header -->
   <div class="kanban-header">
@@ -8,7 +7,21 @@
     </div>
 
     <div class="header-actions">
-      <button type="button" (click)="openCreateForm()">+ Create Task</button>
+      <!-- Project Selection -->
+      <select
+        [value]="projectId"
+        (change)="onProjectChange(+$any($event.target).value)"
+      >
+        @for (project of projects; track project.id) {
+          <option [value]="project.id">
+            {{ project.name }}
+          </option>
+        }
+      </select>
+
+      @if (userRole === "ROLE_ADMIN" || userRole === "ROLE_PROJECT_MANAGER") {
+        <button type="button" (click)="openCreateForm()">+ Create Task</button>
+      }
       <button type="button" (click)="loadTasks()">Refresh</button>
     </div>
   </div>
@@ -87,11 +100,7 @@
         <!-- Due Date -->
         <div class="form-field">
           <label for="dueDate">Due Date</label>
-          <input
-            id="dueDate"
-            type="date"
-            formControlName="dueDate"
-          />
+          <input id="dueDate" type="date" formControlName="dueDate" />
         </div>
 
         <!-- Form Actions -->
@@ -185,11 +194,7 @@
     </div>
 
     <!-- Clear Filters -->
-    <button
-      type="button"
-      class="clear-filters-button"
-      (click)="clearFilters()"
-    >
+    <button type="button" class="clear-filters-button" (click)="clearFilters()">
       Clear Filters
     </button>
   </div>
@@ -257,7 +262,6 @@
   <!-- Kanban Board -->
   @if (!loading && !errorMessage) {
     <div class="kanban-board">
-
       <!-- TO DO COLUMN -->
       <div class="kanban-column">
         <div class="column-header todo-header">
@@ -295,15 +299,19 @@
               </div>
             }
 
-            <button type="button" (click)="openEditForm(task)">Edit</button>
+            @if (
+              userRole === "ROLE_ADMIN" || userRole === "ROLE_PROJECT_MANAGER"
+            ) {
+              <button type="button" (click)="openEditForm(task)">Edit</button>
 
-            <button
-              type="button"
-              class="delete-button"
-              (click)="deleteTask(task)"
-            >
-              Delete
-            </button>
+              <button
+                type="button"
+                class="delete-button"
+                (click)="deleteTask(task)"
+              >
+                Delete
+              </button>
+            }
 
             <select
               #statusSelect
@@ -316,6 +324,115 @@
               <option value="IN_PROGRESS">In Progress</option>
               <option value="DONE">Done</option>
             </select>
+            <!-- Task Comments -->
+            <div class="comments-section">
+              <button
+                type="button"
+                class="comments-toggle"
+                (click)="toggleComments(task.id)"
+              >
+                {{
+                  expandedTaskId === task.id ? "Hide Comments" : "💬 Comments"
+                }}
+                ({{ comments[task.id]?.length || 0 }})
+              </button>
+
+              @if (expandedTaskId === task.id) {
+                <div class="comments-panel">
+                  @if (commentLoadingTaskId === task.id) {
+                    <p>Loading comments...</p>
+                  } @else {
+                    @for (
+                      comment of comments[task.id] || [];
+                      track comment.id
+                    ) {
+                      <div class="comment-item">
+                        <strong>{{ comment.userName }}</strong>
+                        <small>{{ comment.createdAt | date: "medium" }}</small>
+                        <p>{{ comment.content }}</p>
+
+                        <button
+                          type="button"
+                          class="delete-button"
+                          (click)="deleteComment(task.id, comment.id)"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    } @empty {
+                      <p>No comments yet.</p>
+                    }
+
+                    <div class="comment-input">
+                      <textarea
+                        [(ngModel)]="commentInputs[task.id]"
+                        placeholder="Write a comment..."
+                        maxlength="2000"
+                      ></textarea>
+
+                      <button
+                        type="button"
+                        (click)="addComment(task.id)"
+                        [disabled]="
+                          !commentInputs[task.id]?.trim() ||
+                          commentSavingTaskId === task.id
+                        "
+                      >
+                        {{
+                          commentSavingTaskId === task.id
+                            ? "Posting..."
+                            : "Post Comment"
+                        }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+            <!-- Task Activity History -->
+            <div class="activity-section">
+              <button
+                type="button"
+                class="activity-toggle"
+                (click)="toggleActivities(task.id)"
+              >
+                {{
+                  expandedActivityTaskId === task.id
+                    ? "Hide Activity"
+                    : "📜 Activity History"
+                }}
+                ({{ activities[task.id]?.length || 0 }})
+              </button>
+
+              @if (expandedActivityTaskId === task.id) {
+                <div class="activity-panel">
+                  @if (activityLoadingTaskId === task.id) {
+                    <p>Loading activity history...</p>
+                  } @else {
+                    @for (
+                      activity of activities[task.id] || [];
+                      track activity.id
+                    ) {
+                      <div class="activity-item">
+                        <strong>{{ activity.userName }}</strong>
+
+                        <span class="activity-action">
+                          {{ activity.action.replaceAll("_", " ") }}
+                        </span>
+
+                        <p>{{ activity.details }}</p>
+
+                        <small>
+                          {{ activity.createdAt | date: "medium" }}
+                        </small>
+                      </div>
+                    } @empty {
+                      <p>No activity history available.</p>
+                    }
+                  }
+                </div>
+              }
+            </div>
           </div>
         } @empty {
           <p class="empty-message">No tasks</p>
@@ -359,15 +476,19 @@
               </div>
             }
 
-            <button type="button" (click)="openEditForm(task)">Edit</button>
+            @if (
+              userRole === "ROLE_ADMIN" || userRole === "ROLE_PROJECT_MANAGER"
+            ) {
+              <button type="button" (click)="openEditForm(task)">Edit</button>
 
-            <button
-              type="button"
-              class="delete-button"
-              (click)="deleteTask(task)"
-            >
-              Delete
-            </button>
+              <button
+                type="button"
+                class="delete-button"
+                (click)="deleteTask(task)"
+              >
+                Delete
+              </button>
+            }
 
             <select
               #statusSelect
@@ -380,6 +501,115 @@
               <option value="IN_PROGRESS">In Progress</option>
               <option value="DONE">Done</option>
             </select>
+            <!-- Task Comments -->
+            <div class="comments-section">
+              <button
+                type="button"
+                class="comments-toggle"
+                (click)="toggleComments(task.id)"
+              >
+                {{
+                  expandedTaskId === task.id ? "Hide Comments" : "💬 Comments"
+                }}
+                ({{ comments[task.id]?.length || 0 }})
+              </button>
+
+              @if (expandedTaskId === task.id) {
+                <div class="comments-panel">
+                  @if (commentLoadingTaskId === task.id) {
+                    <p>Loading comments...</p>
+                  } @else {
+                    @for (
+                      comment of comments[task.id] || [];
+                      track comment.id
+                    ) {
+                      <div class="comment-item">
+                        <strong>{{ comment.userName }}</strong>
+                        <small>{{ comment.createdAt | date: "medium" }}</small>
+                        <p>{{ comment.content }}</p>
+
+                        <button
+                          type="button"
+                          class="delete-button"
+                          (click)="deleteComment(task.id, comment.id)"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    } @empty {
+                      <p>No comments yet.</p>
+                    }
+
+                    <div class="comment-input">
+                      <textarea
+                        [(ngModel)]="commentInputs[task.id]"
+                        placeholder="Write a comment..."
+                        maxlength="2000"
+                      ></textarea>
+
+                      <button
+                        type="button"
+                        (click)="addComment(task.id)"
+                        [disabled]="
+                          !commentInputs[task.id]?.trim() ||
+                          commentSavingTaskId === task.id
+                        "
+                      >
+                        {{
+                          commentSavingTaskId === task.id
+                            ? "Posting..."
+                            : "Post Comment"
+                        }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+            <!-- Task Activity History -->
+            <div class="activity-section">
+              <button
+                type="button"
+                class="activity-toggle"
+                (click)="toggleActivities(task.id)"
+              >
+                {{
+                  expandedActivityTaskId === task.id
+                    ? "Hide Activity"
+                    : "📜 Activity History"
+                }}
+                ({{ activities[task.id]?.length || 0 }})
+              </button>
+
+              @if (expandedActivityTaskId === task.id) {
+                <div class="activity-panel">
+                  @if (activityLoadingTaskId === task.id) {
+                    <p>Loading activity history...</p>
+                  } @else {
+                    @for (
+                      activity of activities[task.id] || [];
+                      track activity.id
+                    ) {
+                      <div class="activity-item">
+                        <strong>{{ activity.userName }}</strong>
+
+                        <span class="activity-action">
+                          {{ activity.action.replaceAll("_", " ") }}
+                        </span>
+
+                        <p>{{ activity.details }}</p>
+
+                        <small>
+                          {{ activity.createdAt | date: "medium" }}
+                        </small>
+                      </div>
+                    } @empty {
+                      <p>No activity history available.</p>
+                    }
+                  }
+                </div>
+              }
+            </div>
           </div>
         } @empty {
           <p class="empty-message">No tasks</p>
@@ -419,15 +649,19 @@
               </div>
             }
 
-            <button type="button" (click)="openEditForm(task)">Edit</button>
+            @if (
+              userRole === "ROLE_ADMIN" || userRole === "ROLE_PROJECT_MANAGER"
+            ) {
+              <button type="button" (click)="openEditForm(task)">Edit</button>
 
-            <button
-              type="button"
-              class="delete-button"
-              (click)="deleteTask(task)"
-            >
-              Delete
-            </button>
+              <button
+                type="button"
+                class="delete-button"
+                (click)="deleteTask(task)"
+              >
+                Delete
+              </button>
+            }
 
             <select
               #statusSelect
@@ -440,12 +674,120 @@
               <option value="IN_PROGRESS">In Progress</option>
               <option value="DONE">Done</option>
             </select>
+            <!-- Task Comments -->
+            <div class="comments-section">
+              <button
+                type="button"
+                class="comments-toggle"
+                (click)="toggleComments(task.id)"
+              >
+                {{
+                  expandedTaskId === task.id ? "Hide Comments" : "💬 Comments"
+                }}
+                ({{ comments[task.id]?.length || 0 }})
+              </button>
+
+              @if (expandedTaskId === task.id) {
+                <div class="comments-panel">
+                  @if (commentLoadingTaskId === task.id) {
+                    <p>Loading comments...</p>
+                  } @else {
+                    @for (
+                      comment of comments[task.id] || [];
+                      track comment.id
+                    ) {
+                      <div class="comment-item">
+                        <strong>{{ comment.userName }}</strong>
+                        <small>{{ comment.createdAt | date: "medium" }}</small>
+                        <p>{{ comment.content }}</p>
+
+                        <button
+                          type="button"
+                          class="delete-button"
+                          (click)="deleteComment(task.id, comment.id)"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    } @empty {
+                      <p>No comments yet.</p>
+                    }
+
+                    <div class="comment-input">
+                      <textarea
+                        [(ngModel)]="commentInputs[task.id]"
+                        placeholder="Write a comment..."
+                        maxlength="2000"
+                      ></textarea>
+
+                      <button
+                        type="button"
+                        (click)="addComment(task.id)"
+                        [disabled]="
+                          !commentInputs[task.id]?.trim() ||
+                          commentSavingTaskId === task.id
+                        "
+                      >
+                        {{
+                          commentSavingTaskId === task.id
+                            ? "Posting..."
+                            : "Post Comment"
+                        }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+            <!-- Task Activity History -->
+            <div class="activity-section">
+              <button
+                type="button"
+                class="activity-toggle"
+                (click)="toggleActivities(task.id)"
+              >
+                {{
+                  expandedActivityTaskId === task.id
+                    ? "Hide Activity"
+                    : "📜 Activity History"
+                }}
+                ({{ activities[task.id]?.length || 0 }})
+              </button>
+
+              @if (expandedActivityTaskId === task.id) {
+                <div class="activity-panel">
+                  @if (activityLoadingTaskId === task.id) {
+                    <p>Loading activity history...</p>
+                  } @else {
+                    @for (
+                      activity of activities[task.id] || [];
+                      track activity.id
+                    ) {
+                      <div class="activity-item">
+                        <strong>{{ activity.userName }}</strong>
+
+                        <span class="activity-action">
+                          {{ activity.action.replaceAll("_", " ") }}
+                        </span>
+
+                        <p>{{ activity.details }}</p>
+
+                        <small>
+                          {{ activity.createdAt | date: "medium" }}
+                        </small>
+                      </div>
+                    } @empty {
+                      <p>No activity history available.</p>
+                    }
+                  }
+                </div>
+              }
+            </div>
           </div>
         } @empty {
           <p class="empty-message">No tasks</p>
         }
       </div>
-
     </div>
   }
 </div>

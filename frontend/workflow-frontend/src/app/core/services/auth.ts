@@ -34,4 +34,22 @@ export class Auth {
   sessionStorage.removeItem('userName');
   sessionStorage.removeItem('userEmail');
 }
+
+getUserRole(): string | null {
+  const token = sessionStorage.getItem('authToken');
+
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(
+      atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+    );
+
+    return payload.roles?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
 }

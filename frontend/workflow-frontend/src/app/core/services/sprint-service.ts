@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Sprint, SprintStatus } from '../models/sprint';
+import { SprintBurndown } from '../models/sprint-burndown';
 
 @Injectable({
   providedIn: 'root'
@@ -47,4 +48,13 @@ export class SprintService {
       { status }
     );
   }
+
+  getSprintBurndown(
+  projectId: number,
+  sprintId: number
+): Observable<SprintBurndown> {
+  return this.http.get<SprintBurndown>(
+    `${this.apiUrl}/${projectId}/sprints/${sprintId}/burndown`
+  );
+}
 }

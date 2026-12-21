@@ -4,10 +4,15 @@ import { ProjectService } from '../../core/services/project.service';
 import { Project } from '../../core/models/project';
 import { Sprint,SprintStatus } from '../../core/models/sprint';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Auth } from '../../core/services/auth';
+import { BaseChartDirective } from 'ng2-charts';
+import { ChartData, ChartOptions } from 'chart.js';
+import { SprintBurndown } from '../../core/models/sprint-burndown';
+import { DecimalPipe } from '@angular/common';
 
 @Component({
   selector: 'app-sprints',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule,BaseChartDirective,DecimalPipe],
   templateUrl: './sprints.html',
   styleUrl: './sprints.scss',
 })
@@ -18,18 +23,62 @@ export class Sprints {
 showCreateForm = false;
 saving = false;
 successMessage = '';
-
+selectedSprintStatus: SprintStatus | null = null;
   selectedProjectId: number | null = null;
-
+userRole: string | null = null;
   loadingProjects = false;
   loadingSprints = false;
 
   errorMessage = '';
+  // Sprint Burndown Chart
+burndownLoading = false;
+burndownError = '';
+selectedSprintName = '';
+burndownAnalytics: SprintBurndown | null = null;
+
+burndownChartData: ChartData<'line'> = {
+  labels: [],
+  datasets: []
+};
+
+burndownChartOptions: ChartOptions<'line'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      display: true,
+      position: 'top'
+    },
+    title: {
+      display: true,
+      text: 'Sprint Burndown Chart'
+    }
+  },
+  scales: {
+    x: {
+      title: {
+        display: true,
+        text: 'Sprint Date'
+      }
+    },
+    y: {
+      beginAtZero: true,
+      title: {
+        display: true,
+        text: 'Remaining Tasks'
+      },
+      ticks: {
+        precision: 0
+      }
+    }
+  }
+};
 
   constructor(
     private projectService: ProjectService,
     private sprintService: SprintService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private authService: Auth
   ) {}
 
   ngOnInit(): void {
@@ -39,6 +88,7 @@ successMessage = '';
     startDate: ['', Validators.required],
     endDate: ['', Validators.required]
   });
+  this.userRole = this.authService.getUserRole();
     this.loadProjects();
   }
 
@@ -69,6 +119,66 @@ successMessage = '';
       this.loadSprints();
     }
   }
+
+
+loadSprintBurndown(sprint: Sprint): void {
+
+  if (this.selectedProjectId === null) {
+    return;
+  }
+
+  this.burndownLoading = true;
+  this.burndownError = '';
+  this.burndownAnalytics = null;
+  this.selectedSprintName = sprint.name;
+  this.selectedSprintStatus = sprint.status;
+
+  this.sprintService.getSprintBurndown(
+    this.selectedProjectId,
+    sprint.id
+  ).subscribe({
+
+    next: (response: SprintBurndown) => {
+
+      // Store sprint analytics
+      this.burndownAnalytics = response;
+
+      // Update burndown chart
+      this.burndownChartData = {
+        labels: response.dates,
+        datasets: [
+          {
+            data: response.idealRemainingTasks,
+            label: 'Ideal Remaining Tasks',
+            borderColor: '#2196F3',
+            backgroundColor: 'rgba(33, 150, 243, 0.1)',
+            tension: 0.3
+          },
+          {
+            data: response.actualRemainingTasks,
+            label: 'Actual Remaining Tasks',
+            borderColor: '#4CAF50',
+            backgroundColor: 'rgba(76, 175, 80, 0.1)',
+            tension: 0.3
+          }
+        ]
+      };
+
+      this.burndownLoading = false;
+    },
+
+    error: (error) => {
+
+      this.burndownError =
+        error.error?.message ||
+        'Unable to load sprint burndown chart.';
+
+      this.burndownLoading = false;
+    }
+
+  });
+}
+
 
   loadSprints(): void {
     if (this.selectedProjectId === null) {

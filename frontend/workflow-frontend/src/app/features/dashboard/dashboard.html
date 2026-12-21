@@ -1,9 +1,16 @@
-
 <div class="content">
   <h1>Dashboard</h1>
   <p class="subtitle">Welcome to your WorkFlow workspace.</p>
 
+  <!-- Main Dashboard Statistics -->
   <section class="stats-grid">
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <p>Total Projects</p>
+        <h2>{{ totalProjects }}</h2>
+      </mat-card-content>
+    </mat-card>
+
     <mat-card class="stat-card">
       <mat-card-content>
         <p>Total Tasks</p>
@@ -33,66 +40,253 @@
     </mat-card>
   </section>
 
-<section class="stats-grid deadline-stats">
-  <!-- Overdue Tasks -->
-  <mat-card class="stat-card overdue-card">
-    <mat-card-content>
-      <p>Overdue Tasks</p>
-      <h2>{{ overdueTasks }}</h2>
-      <small>Past their due date</small>
-    </mat-card-content>
-  </mat-card>
+  <!-- Deadline Analytics -->
+  <section class="stats-grid deadline-stats">
+    <mat-card class="stat-card overdue-card">
+      <mat-card-content>
+        <p>Overdue Tasks</p>
+        <h2>{{ overdueTasks }}</h2>
+        <small>Past their due date</small>
+      </mat-card-content>
+    </mat-card>
 
-  <!-- Due Today -->
-  <mat-card class="stat-card due-today-card">
-    <mat-card-content>
-      <p>Due Today</p>
-      <h2>{{ dueTodayTasks }}</h2>
-      <small>Deadline is today</small>
-    </mat-card-content>
-  </mat-card>
+    <mat-card class="stat-card due-today-card">
+      <mat-card-content>
+        <p>Due Today</p>
+        <h2>{{ dueTodayTasks }}</h2>
+        <small>Deadline is today</small>
+      </mat-card-content>
+    </mat-card>
 
-  <!-- Upcoming Tasks -->
-  <mat-card class="stat-card upcoming-card">
-    <mat-card-content>
-      <p>Upcoming Deadlines</p>
-      <h2>{{ upcomingTasks }}</h2>
-      <small>Due within 7 days</small>
-    </mat-card-content>
-  </mat-card>
+    <mat-card class="stat-card upcoming-card">
+      <mat-card-content>
+        <p>Upcoming Deadlines</p>
+        <h2>{{ upcomingTasks }}</h2>
+        <small>Due within 7 days</small>
+      </mat-card-content>
+    </mat-card>
 
-  <!-- No Due Date -->
-  <mat-card class="stat-card no-due-date-card">
+    <mat-card class="stat-card no-due-date-card">
+      <mat-card-content>
+        <p>No Due Date</p>
+        <h2>{{ noDueDateTasks }}</h2>
+        <small>Tasks without deadlines</small>
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+  <!-- Task Priority Analytics -->
+  <section class="priority-stats">
+    <h2>Task Priority Analytics</h2>
+
+    <div class="stats-grid">
+      <mat-card class="stat-card critical-card">
+        <mat-card-content>
+          <p>Critical Priority</p>
+          <h2>{{ criticalTasks }}</h2>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card high-card">
+        <mat-card-content>
+          <p>High Priority</p>
+          <h2>{{ highPriorityTasks }}</h2>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card medium-card">
+        <mat-card-content>
+          <p>Medium Priority</p>
+          <h2>{{ mediumPriorityTasks }}</h2>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card low-card">
+        <mat-card-content>
+          <p>Low Priority</p>
+          <h2>{{ lowPriorityTasks }}</h2>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </section>
+
+  <!-- Task Status Distribution Chart -->
+  <section class="chart-section">
+    <h2>Task Status Distribution</h2>
+
+    <mat-card class="chart-card">
+      <mat-card-content>
+        <div class="chart-container">
+          <canvas
+            baseChart
+            [data]="taskStatusChartData"
+            [options]="taskStatusChartOptions"
+            type="doughnut"
+          >
+          </canvas>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+  <!-- Task Priority Distribution Chart -->
+  <section class="chart-section">
+    <h2>Task Priority Distribution</h2>
+    <mat-card class="chart-card">
+      <mat-card-content>
+        <div class="chart-container">
+          <canvas
+            baseChart
+            [data]="taskPriorityChartData"
+            [options]="taskPriorityChartOptions"
+            type="bar"
+          >
+          </canvas>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </section>
+  <!-- Project-wise Task Distribution Chart -->
+<section class="chart-section">
+  <h2>Project-wise Task Distribution</h2>
+
+  <mat-card class="chart-card">
     <mat-card-content>
-      <p>No Due Date</p>
-      <h2>{{ noDueDateTasks }}</h2>
-      <small>Tasks without deadlines</small>
+      <div class="chart-container">
+        <canvas
+          baseChart
+          [data]="projectTaskChartData"
+          [options]="projectTaskChartOptions"
+          type="bar">
+        </canvas>
+      </div>
     </mat-card-content>
   </mat-card>
 </section>
 
+  <!-- Sprint Progress Analytics -->
+  <section class="sprint-analytics">
+    <h2>Sprint Progress</h2>
 
-  @if (loading) {
-    <p>Loading tasks...</p>
-  }
-
-  @if (errorMessage) {
-    <p>{{ errorMessage }}</p>
-  }
-
-  <section class="task-list">
-    <h2>Recent Tasks</h2>
-
-    @for (task of tasks; track task.id) {
+    <div class="stats-grid">
       <mat-card class="stat-card">
         <mat-card-content>
-          <h3>{{ task.title }}</h3>
-          <p>{{ task.description }}</p>
-          <p>Priority: {{ task.priority }}</p>
-          <p>Status: {{ task.status }}</p>
-          <p>Assignee ID: {{ task.assigneeId ?? "Unassigned" }}</p>
+          <p>Total Sprints</p>
+          <h2>{{ totalSprints }}</h2>
         </mat-card-content>
       </mat-card>
-    }
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <p>Planned Sprints</p>
+          <h2>{{ plannedSprints }}</h2>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <p>Active Sprints</p>
+          <h2>{{ activeSprints }}</h2>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <p>Completed Sprints</p>
+          <h2>{{ completedSprints }}</h2>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="stat-card">
+        <mat-card-content>
+          <p>Sprint Completion</p>
+          <h2>{{ sprintCompletionPercentage }}%</h2>
+          <small>Based on completed sprints</small>
+        </mat-card-content>
+      </mat-card>
+    </div>
   </section>
+
+  <!-- Developer Workload Distribution -->
+  @if (userRole === "ROLE_ADMIN" || userRole === "ROLE_PROJECT_MANAGER") {
+    <section class="developer-workload">
+      <h2>Developer-wise Task Distribution</h2>
+
+      <div class="stats-grid">
+        @for (developer of developers; track developer.id) {
+          <mat-card class="stat-card">
+            <mat-card-content>
+              <h3>{{ developer.fullName }}</h3>
+              <p>{{ developer.email }}</p>
+
+              <h2>{{ getTasksByDeveloper(developer.id) }}</h2>
+
+              <small>Assigned Tasks</small>
+            </mat-card-content>
+          </mat-card>
+        } @empty {
+          <p>No developers available.</p>
+        }
+
+        <mat-card class="stat-card">
+          <mat-card-content>
+            <h3>Unassigned</h3>
+            <h2>{{ unassignedTasks }}</h2>
+            <small>Tasks without an assignee</small>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </section>
+  }
+
+  
+  
+
+  <!-- Loading -->
+  @if (loading) {
+    <p>Loading dashboard...</p>
+  }
+
+  <!-- Error -->
+  @if (errorMessage) {
+    <p class="error-message">{{ errorMessage }}</p>
+  }
+
+  <!-- Recent Tasks -->
+  @if (!loading && !errorMessage) {
+    <section class="task-list">
+      <h2>Recent Tasks</h2>
+
+      @for (task of recentTasks; track task.id) {
+        <mat-card class="stat-card">
+          <mat-card-content>
+            <h3>{{ task.title }}</h3>
+
+            <p>{{ task.description || "No description" }}</p>
+
+            <p><strong>Priority:</strong> {{ task.priority }}</p>
+
+            <p><strong>Status:</strong> {{ task.status }}</p>
+
+            <p>
+              <strong>Assigned Developer:</strong>
+              {{ task.assigneeName || "Unassigned" }}
+            </p>
+
+            <p>
+              <strong>Due Date:</strong>
+              {{ task.dueDate || "Not specified" }}
+            </p>
+
+            <p>
+              <strong>Created:</strong>
+              {{ task.createdAt | date: "medium" }}
+            </p>
+          </mat-card-content>
+        </mat-card>
+      } @empty {
+        <p>No recent tasks available.</p>
+      }
+    </section>
+  }
 </div>

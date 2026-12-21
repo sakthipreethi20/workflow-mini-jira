@@ -9,6 +9,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import com.example.workflow_backend.dto.SprintBurndownResponse;
 import com.example.workflow_backend.dto.SprintRequest;
 import com.example.workflow_backend.dto.SprintResponse;
 import com.example.workflow_backend.dto.SprintStatusRequest;
@@ -48,7 +49,7 @@ public class SprintController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'DEVELOPER')")
     public ResponseEntity<List<SprintResponse>> getSprints(
             @PathVariable Long projectId,
             Authentication authentication) {
@@ -69,7 +70,7 @@ public class SprintController {
     
 
 @PatchMapping("/{sprintId}/status")
-@PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'DEVELOPER')")
 public ResponseEntity<SprintResponse> updateSprintStatus(
         @PathVariable Long sprintId,
         @Valid @RequestBody SprintStatusRequest request,
@@ -87,6 +88,28 @@ public ResponseEntity<SprintResponse> updateSprintStatus(
     );
 
     return ResponseEntity.ok(updatedSprint);
+}
+
+@GetMapping("/{sprintId}/burndown")
+@PreAuthorize("hasAnyRole('ADMIN', 'PROJECT_MANAGER', 'DEVELOPER')")
+public ResponseEntity<SprintBurndownResponse> getSprintBurndown(
+        @PathVariable Long projectId,
+        @PathVariable Long sprintId,
+        Authentication authentication) {
+
+    boolean isAdmin = authentication.getAuthorities().stream()
+            .anyMatch(authority ->
+                    authority.getAuthority().equals("ROLE_ADMIN"));
+
+    SprintBurndownResponse response =
+            sprintService.getSprintBurndown(
+                    projectId,
+                    sprintId,
+                    authentication.getName(),
+                    isAdmin
+            );
+
+    return ResponseEntity.ok(response);
 }
 
 }
