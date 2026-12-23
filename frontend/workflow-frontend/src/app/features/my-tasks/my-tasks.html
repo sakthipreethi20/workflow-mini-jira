@@ -1,0 +1,162 @@
+<div class="tasks-page">
+  <div class="tasks-header">
+    <div>
+      <h1>Tasks</h1>
+      <p>View and manage tasks across your projects.</p>
+    </div>
+
+    <button
+      type="button"
+      (click)="loadTasks()"
+      [disabled]="loading || selectedProjectId === null"
+    >
+      Refresh
+    </button>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-message">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Task Summary Cards -->
+  <div class="task-summary">
+    <div class="summary-card">
+      <div class="summary-icon total-icon">📋</div>
+      <div>
+        <p>Total Tasks</p>
+        <h2>{{ totalTasks }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon todo-icon">📝</div>
+      <div>
+        <p>To Do</p>
+        <h2>{{ todoTasks }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon progress-icon">⏳</div>
+      <div>
+        <p>In Progress</p>
+        <h2>{{ inProgressTasks }}</h2>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon done-icon">✅</div>
+      <div>
+        <p>Completed</p>
+        <h2>{{ completedTasks }}</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="tasks-filter-panel">
+    <div class="filter-field">
+      <label>Select Project</label>
+      <select
+        [(ngModel)]="selectedProjectId"
+        (ngModelChange)="onProjectChange()"
+      >
+        @for (project of projects; track project.id) {
+          <option [ngValue]="project.id">
+            {{ project.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label>Search Tasks</label>
+      <input
+        type="text"
+        [(ngModel)]="searchText"
+        placeholder="Search by task title"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label>Status</label>
+      <select [(ngModel)]="selectedStatus">
+        <option value="ALL">All Statuses</option>
+        <option value="TODO">To Do</option>
+        <option value="IN_PROGRESS">In Progress</option>
+        <option value="DONE">Done</option>
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label>Priority</label>
+      <select [(ngModel)]="selectedPriority">
+        <option value="ALL">All Priorities</option>
+        <option value="LOW">Low</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="HIGH">High</option>
+        <option value="CRITICAL">Critical</option>
+      </select>
+    </div>
+  </div>
+
+  @if (loading) {
+    <p class="loading-message">Loading tasks...</p>
+  } @else if (projects.length === 0) {
+    <p class="empty-message">No projects available.</p>
+  } @else if (filteredTasks.length === 0) {
+    <p class="empty-message">No tasks found.</p>
+  } @else {
+    <div class="tasks-table-container">
+      <table class="tasks-table">
+        <thead>
+          <tr>
+            <th>Task</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Assignee</th>
+            <th>Due Date</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (task of filteredTasks; track task.id) {
+            <tr>
+              <td>
+                <strong>{{ task.title }}</strong>
+                <small>{{ task.description || "No description" }}</small>
+              </td>
+
+              <td>
+                <span
+                  class="priority"
+                  [class]="'priority ' + task.priority.toLowerCase()"
+                >
+                  {{ task.priority }}
+                </span>
+              </td>
+
+              <td>
+                <span
+                  class="status"
+                  [class]="'status ' + task.status.toLowerCase()"
+                >
+                  {{ task.status.replace("_", " ") }}
+                </span>
+              </td>
+
+              <td>
+                {{ task.assigneeName || "Unassigned" }}
+              </td>
+
+              <td>
+                {{ task.dueDate ? (task.dueDate | date: "mediumDate") : "—" }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

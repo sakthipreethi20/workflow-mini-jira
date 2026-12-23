@@ -5,7 +5,16 @@ import { Observable } from 'rxjs';
 import { CreateTaskRequest, Task, TaskStatus } from '../models/task';
 
 
+export interface AITaskRequest {
+  title: string;
+}
 
+export interface AITaskResponse {
+  title: string;
+  description: string;
+  suggestedPriority: string;
+  acceptanceCriteria: string;
+}
 @Injectable({
   providedIn: 'root'
 })
@@ -63,6 +72,13 @@ updateTask(
 deleteTask(projectId: number, taskId: number): Observable<void> {
   return this.http.delete<void>(
     `${this.apiUrl}/${projectId}/tasks/${taskId}`
+  );
+}
+
+generateTaskDetails(title: string): Observable<AITaskResponse> {
+  return this.http.post<AITaskResponse>(
+    'http://localhost:8080/api/ai/tasks/generate',
+    { title }
   );
 }
 }

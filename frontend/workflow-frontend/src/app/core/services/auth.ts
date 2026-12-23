@@ -52,4 +52,12 @@ getUserRole(): string | null {
     return null;
   }
 }
+
+getUserName(): string {
+  return sessionStorage.getItem('userName') || 'User';
+}
+
+getUserEmail(): string {
+  return sessionStorage.getItem('userEmail') || '';
+}
 }

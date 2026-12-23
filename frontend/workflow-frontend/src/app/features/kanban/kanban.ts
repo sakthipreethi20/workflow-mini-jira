@@ -70,6 +70,9 @@ export class Kanban implements OnInit {
   activityLoadingTaskId: number | null = null;
   projects: Project[] = [];
   userRole: string | null = null;
+  aiGenerating = false;
+aiErrorMessage = '';
+aiAcceptanceCriteria = '';
 
   constructor(
     private taskService: TaskService,
@@ -249,6 +252,51 @@ export class Kanban implements OnInit {
     console.log('Due Date:', task.dueDate);
     console.log('Assignee ID:', task.assigneeId);
   }
+
+  generateTaskDetails(): void {
+  const title = this.taskForm.get('title')?.value?.trim();
+
+  if (!title) {
+    this.taskForm.get('title')?.markAsTouched();
+    this.aiErrorMessage = 'Please enter a task title first.';
+    return;
+  }
+
+  this.aiGenerating = true;
+  this.aiErrorMessage = '';
+  this.aiAcceptanceCriteria = '';
+
+  this.taskService.generateTaskDetails(title).subscribe({
+    next: (response) => {
+      const validPriorities: TaskPriority[] = [
+        'LOW',
+        'MEDIUM',
+        'HIGH',
+        'CRITICAL'
+      ];
+
+      const priority = validPriorities.includes(
+        response.suggestedPriority as TaskPriority
+      )
+        ? response.suggestedPriority as TaskPriority
+        : 'MEDIUM';
+
+      this.taskForm.patchValue({
+        title: response.title,
+        description: response.description,
+        priority: priority
+      });
+
+      this.aiAcceptanceCriteria = response.acceptanceCriteria;
+      this.aiGenerating = false;
+    },
+    error: (error) => {
+      this.aiGenerating = false;
+      this.aiErrorMessage =
+        error.error?.message || 'Failed to generate task details.';
+    }
+  });
+}
 
   updateTask(): void {
     if (this.taskForm.invalid || this.editingTaskId === null) {

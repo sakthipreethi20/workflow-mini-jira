@@ -769,3 +769,51 @@
     }
   }
 }
+
+/* AI Task Assistant */
+.ai-assistant {
+  margin: 8px 0 18px;
+}
+
+.ai-assistant button {
+  padding: 10px 16px;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ai-assistant button:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.ai-assistant button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ai-criteria {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #c7d2fe;
+  border-radius: 8px;
+  background: #f8faff;
+}
+
+.ai-criteria h4 {
+  margin: 0 0 8px;
+  color: #3730a3;
+  font-size: 14px;
+}
+
+.ai-criteria p {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-line;
+}

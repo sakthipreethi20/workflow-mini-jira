@@ -45,6 +45,28 @@
           placeholder="Enter task title"
         />
 
+        <!-- AI Task Assistant -->
+        <div class="ai-assistant">
+          <button
+            type="button"
+            (click)="generateTaskDetails()"
+            [disabled]="aiGenerating || editingTaskId !== null"
+          >
+            {{ aiGenerating ? "Generating..." : "✨ Generate with AI" }}
+          </button>
+
+          @if (aiErrorMessage) {
+            <p class="error-message">{{ aiErrorMessage }}</p>
+          }
+
+          @if (aiAcceptanceCriteria) {
+            <div class="ai-criteria">
+              <h4>AI Suggested Acceptance Criteria</h4>
+              <p>{{ aiAcceptanceCriteria }}</p>
+            </div>
+          }
+        </div>
+
         @if (
           taskForm.controls["title"].touched &&
           taskForm.controls["title"].invalid

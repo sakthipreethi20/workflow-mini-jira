@@ -1,8 +1,5 @@
-
 <mat-sidenav-container class="app-container">
-
   <mat-sidenav mode="side" opened class="sidebar">
-
     <div class="brand">
       <mat-icon>dashboard</mat-icon>
       <span>WorkFlow</span>
@@ -10,10 +7,12 @@
 
     <div class="menu-label">WORKSPACE</div>
 
-    <a class="nav-item"
-       routerLink="/dashboard"
-       routerLinkActive="active"
-       [routerLinkActiveOptions]="{ exact: true }">
+    <a
+      class="nav-item"
+      routerLink="/dashboard"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+    >
       <mat-icon>dashboard</mat-icon>
       <span>Dashboard</span>
     </a>
@@ -33,78 +32,80 @@
       <span>Kanban Board</span>
     </a>
 
-    <a class="nav-item">
+    <a class="nav-item" routerLink="/myTasks" routerLinkActive="active">
       <mat-icon>task_alt</mat-icon>
       <span>My Tasks</span>
     </a>
-
   </mat-sidenav>
 
   <mat-sidenav-content>
-
     <mat-toolbar class="topbar">
       <span>Project Management</span>
       <span class="spacer"></span>
 
-      
-<button
-  mat-icon-button
-  [matMenuTriggerFor]="notificationMenu"
-  [matBadge]="unreadCount"
-  [matBadgeHidden]="unreadCount === 0"
-  matBadgeColor="warn"
-  matBadgeSize="small"
-  aria-label="Notifications"
-  (menuOpened)="loadNotifications()">
+      <button
+        mat-icon-button
+        [matMenuTriggerFor]="notificationMenu"
+        [matBadge]="unreadCount"
+        [matBadgeHidden]="unreadCount === 0"
+        matBadgeColor="warn"
+        matBadgeSize="small"
+        aria-label="Notifications"
+        (menuOpened)="loadNotifications()"
+      >
+        <mat-icon>notifications</mat-icon>
+      </button>
 
-  <mat-icon>notifications</mat-icon>
-</button>
+      <mat-menu #notificationMenu="matMenu" panelClass="notification-menu">
+        <div class="notification-header" (click)="$event.stopPropagation()">
+          <strong>Notifications</strong>
+          <span>{{ unreadCount }} unread</span>
+        </div>
 
-<mat-menu #notificationMenu="matMenu" panelClass="notification-menu">
+        <mat-divider></mat-divider>
 
-  <div class="notification-header" (click)="$event.stopPropagation()">
-    <strong>Notifications</strong>
-    <span>{{ unreadCount }} unread</span>
-  </div>
+        <ng-container *ngIf="notifications.length > 0; else noNotifications">
+          <button
+            mat-menu-item
+            *ngFor="let notification of notifications"
+            (click)="markAsRead(notification)"
+          >
+            <mat-icon [color]="notification.read ? '' : 'primary'">
+              {{
+                notification.read
+                  ? "notifications_none"
+                  : "notifications_active"
+              }}
+            </mat-icon>
 
-  <mat-divider></mat-divider>
+            <span>
+              <strong>{{ notification.taskTitle }}</strong>
+              <br />
+              <small>{{ notification.message }}</small>
+            </span>
 
-  <ng-container *ngIf="notifications.length > 0; else noNotifications">
+            <mat-icon *ngIf="!notification.read" color="primary">
+              fiber_manual_record
+            </mat-icon>
+          </button>
+        </ng-container>
 
-    <button
-      mat-menu-item
-      *ngFor="let notification of notifications"
-      (click)="markAsRead(notification)">
+        <ng-template #noNotifications>
+          <div class="empty-notifications">
+            <mat-icon>notifications_off</mat-icon>
+            <p>No notifications yet</p>
+          </div>
+        </ng-template>
+      </mat-menu>
 
-      <mat-icon [color]="notification.read ? '' : 'primary'">
-        {{ notification.read ? 'notifications_none' : 'notifications_active' }}
-      </mat-icon>
+      <div class="user-profile">
+        <div class="user-details">
+          <strong>{{ userName }}</strong>
+          <small>{{ userRole }}</small>
+        </div>
 
-      <span>
-        <strong>{{ notification.taskTitle }}</strong>
-        <br>
-        <small>{{ notification.message }}</small>
-      </span>
-
-      <mat-icon *ngIf="!notification.read" color="primary">
-        fiber_manual_record
-      </mat-icon>
-
-    </button>
-
-  </ng-container>
-
-  <ng-template #noNotifications>
-    <div class="empty-notifications">
-      <mat-icon>notifications_off</mat-icon>
-      <p>No notifications yet</p>
-    </div>
-  </ng-template>
-
-</mat-menu>
-
-
-      <button mat-button>My Account</button>
+        <mat-icon>account_circle</mat-icon>
+      </div>
 
       <button mat-button (click)="logout()">
         <mat-icon>logout</mat-icon>
@@ -115,7 +116,5 @@
     <main class="content">
       <router-outlet></router-outlet>
     </main>
-
   </mat-sidenav-content>
-
 </mat-sidenav-container>

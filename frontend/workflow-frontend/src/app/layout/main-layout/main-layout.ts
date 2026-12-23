@@ -1,4 +1,3 @@
-
 import { Component, OnInit } from '@angular/core';
 import {
   Router,
@@ -43,6 +42,9 @@ import { NotificationService } from '../../core/services/notification-service';
 export class MainLayout implements OnInit {
   notifications: Notification[] = [];
   unreadCount = 0;
+  userName = '';
+  userEmail = '';
+  userRole = '';
 
   constructor(
     private authService: Auth,
@@ -51,6 +53,27 @@ export class MainLayout implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.userName = this.authService.getUserName();
+    this.userEmail = this.authService.getUserEmail();
+   const role = this.authService.getUserRole();
+
+switch (role) {
+  case 'ROLE_ADMIN':
+    this.userRole = 'Admin';
+    break;
+
+  case 'ROLE_PROJECT_MANAGER':
+    this.userRole = 'Project Manager';
+    break;
+
+  case 'ROLE_DEVELOPER':
+    this.userRole = 'Developer';
+    break;
+
+  default:
+    this.userRole = 'User';
+}
+
     this.loadNotifications();
   }
 

@@ -55,6 +55,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         try {
             String email = jwtService.extractUsername(token);
+            System.out.println("JWT subject email: " + email);
+            System.out.println("JWT token valid: " + jwtService.isTokenValid(token, email));
+            System.out.println("User found: " + userRepository.findByEmail(email).isPresent());
+            System.out.println("User active: " + userRepository.findByEmail(email)
+                    .map(user -> user.isActive()).orElse(false));
 
             if (email != null
                     && SecurityContextHolder.getContext().getAuthentication() == null
